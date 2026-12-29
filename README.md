@@ -1,0 +1,80 @@
+# Second Reality
+
+Future Crew's PC demo from 1993, played in the terminal: ships over a moonlit
+horizon, an explosion, glass bodies, a tunnel of dots, plasma, a plasma cube
+and a flight through a city, in time with the original music.
+
+This is an early version with nine parts. They are drawn live from the
+original's formulas, data and timing.
+
+![The glass bodies](screenshots/4-glass-bodies.png)
+
+## Start
+
+    ./play.sh
+
+It needs Rust and a terminal of at least 80 by 24 characters; a larger window
+shows more detail. Full colour is used when the terminal reports it, otherwise
+256 colours. `--help` lists the options.
+
+| Key | |
+| --- | --- |
+| space | pause |
+| left, right | other part |
+| Tab | list of parts |
+| 1 to 9 | start a part |
+| m | sound on or off |
+| q | quit |
+
+`RUST_LOG=debug` writes a log to standard error, or to `second-reality.log` in
+the folder for temporary files.
+
+## All parts of the original
+
+In the order of the demo, with roughly the length each has there. The last column is
+an estimate, and for the parts that are in, what the pictures show.
+
+| Part | Length | What it is | In characters | Work | Look |
+| --- | --- | --- | --- | --- | --- |
+| **Titles** | 94 s | Names over a scrolling horizon | Blocks, every star one block | in | good, text large in small windows |
+| **Ships** | 10 s | Polygon ships fly over | Blocks | in | good |
+| **Explosion and title** | 11 s | A film of a blast, then the logo | Blocks | in | very good |
+| **Glass bodies** | 37 s | See-through solids bounce and grow | Blocks | in | very good |
+| **Dot tunnel** | 15 s | Rings of dots along a curve | Braille | in | very good |
+| Circles | 22 s | Two sets of rings make patterns | Blocks, wider rings in small windows | easy | good, flickers when small |
+| Bars and troll | 53 s | Turning bars to the beat, then a picture | Blocks | medium | bars very good, picture good |
+| Forest scroller | 30 s | A text bends over leafy hills | Blocks | medium | needs a large window |
+| Lens | 26 s | A glass ball bounces over a picture | Blocks | medium | good |
+| Rotozoomer | 30 s | The picture turns and zooms | Blocks | easy | very good |
+| **Plasma** | 37 s | Flowing colours that drop away | Blocks | in | very good, bands in 256 colours |
+| **Plasma cube** | 29 s | A cube with plasma on its sides | Blocks | in | very good |
+| Vector balls | 37 s | 512 dots fall, dance and form shapes | Braille with blocks for shadows | medium | good |
+| Mirror balls | 30 s | A text mirrored in balls over water | Blocks | medium | needs a large window |
+| Sine field | 30 s | A landscape of waves | Blocks | medium | very good |
+| Jumping picture | 14 s | A picture bounces like jelly | Blocks | easy | good |
+| **City** | 56 s | A ship flies through a city | Blocks | in | very good |
+| End logo | 8 s | The Future Crew logo | Blocks | easy | good |
+| Credits | 100 s | 21 small pictures with names | Blocks and plain text | medium | good |
+| End scroller | 3 min | Greetings and thanks | Plain text | easy | good |
+| Hidden part | open | Stars and a text | Braille and plain text | easy | good |
+
+What differs from the original: a title card with a company's logo is left out
+and the screen stays black there; long lines of the titles are broken, and
+their letters are larger, in small windows; the plasma shows three of its four
+colour sets, because the fourth has no time before the cube's music; a card
+with name and year ends the show.
+
+## Credits
+
+Second Reality by Future Crew, 1993. Code: Psi, Trug and Wildfire. Music:
+Purple Motion and Skaven. Graphics: Marvel and Pixel. Additional design: Abyss
+and Gore.
+
+Future Crew dedicated the demo's source and data to the public domain in 2013
+(https://github.com/mtuomi/SecondReality). Everything in `data` comes from
+there; its text is in `data/UNLICENSE`. The program in `src` is new and under
+the MIT License.
+
+`tools/convert.py <original's folder> data` makes the data files from the
+original's source. `tools/try.py` runs the program in a pseudo terminal and
+checks it without sound.
