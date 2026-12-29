@@ -106,6 +106,25 @@ impl Canvas {
         }
     }
 
+    /// Fills the canvas with `colour`, called with every place in the
+    /// original's coordinates; places without a colour stay as they are.
+    pub fn paint(&mut self, view: View, colour: impl Fn([f32; 2]) -> Option<Rgb>) {
+        // In large windows, where one pixel of the original covers several
+        // here, every second place is enough.
+        let step = if view.sx > 1.9 { 2 } else { 1 };
+        for y in (0..self.h).step_by(step) {
+            for x in (0..self.w).step_by(step) {
+                let Some(colour) = colour(view.back(x, y)) else {
+                    continue;
+                };
+                let end = (x + step).min(self.w);
+                for line in y..(y + step).min(self.h) {
+                    self.px[line * self.w + x..line * self.w + end].fill(colour);
+                }
+            }
+        }
+    }
+
     pub fn fade(&mut self, to: Rgb, part: f32) {
         if part <= 0.0 {
             return;

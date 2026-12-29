@@ -86,12 +86,7 @@ pub fn draw_picture(image: &Image, canvas: &mut Canvas) {
 
 fn place_picture(image: &Image, view: View, canvas: &mut Canvas) {
     let (sx, sy) = (image.w as f32 / 320.0, image.h as f32 / 200.0);
-    for y in 0..canvas.h {
-        for x in 0..canvas.w {
-            let [u, v] = view.back(x, y);
-            canvas.px[y * canvas.w + x] = image.sample(u * sx, v * sy);
-        }
-    }
+    canvas.paint(view, |[u, v]| Some(image.sample(u * sx, v * sy)));
 }
 
 impl Part for Blast {

@@ -21,7 +21,7 @@ class Run:
             os.environ.update(env or {})
             os.execv(program, [program, *args])
         self.before = termios.tcgetattr(self.fd)
-        self.out, self.code = b"", None
+        self.out, self.code = bytearray(), None
 
     def read(self, seconds):
         end, got = time.time() + seconds, 0
@@ -34,7 +34,9 @@ class Run:
                 if not data:
                     break
                 got += len(data)
-                self.out = (self.out + data)[-4_000_000:]
+                self.out += data
+                if len(self.out) > 8_000_000:
+                    del self.out[:-4_000_000]
         return got
 
     def key(self, text, wait=0.4):
@@ -42,7 +44,7 @@ class Run:
         return self.read(wait)
 
     def size(self, cols, rows, wait=0.5):
-        self.out = b""
+        self.out = bytearray()
         fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
         return self.read(wait)
 

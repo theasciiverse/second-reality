@@ -150,3 +150,42 @@ fn palette_mode_sends_no_full_colours() {
     let text = String::from_utf8(painter.encode(&canvas, &[]).to_vec()).unwrap();
     assert!(text.contains("48;5;") && !text.contains("8;2;"));
 }
+
+#[test]
+#[ignore = "prints how long pictures take"]
+fn time_pictures() {
+    let mut show = Show::new();
+    for (cols, rows) in [(100, 30), (200, 60)] {
+        for (name, time) in [
+            ("text", 17.0),
+            ("titles", 63.0),
+            ("ships", 98.0),
+            ("film", 105.6),
+            ("logo", 112.0),
+            ("glass", 140.0),
+            ("dots", 162.0),
+            ("plasma", 190.0),
+            ("cube", 225.0),
+            ("city", 274.0),
+            ("end", 294.0),
+        ] {
+            let mut canvas = Canvas::new(cols, rows);
+            let mut painter = Painter::new(Colours::True);
+            show.draw(time, &mut canvas);
+            let (mut draw, mut encode) = (0.0, 0.0);
+            for i in 0..35 {
+                let start = std::time::Instant::now();
+                show.draw(time + f64::from(i) / 35.0, &mut canvas);
+                draw += start.elapsed().as_secs_f64();
+                let start = std::time::Instant::now();
+                painter.encode(&canvas, &[]);
+                encode += start.elapsed().as_secs_f64();
+            }
+            println!(
+                "{cols}x{rows} {name:7} draw {:6.2} ms, encode {:6.2} ms",
+                draw / 0.035,
+                encode / 0.035
+            );
+        }
+    }
+}

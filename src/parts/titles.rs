@@ -125,14 +125,10 @@ impl Horizon {
     /// Shows 320 columns from column `x0`.
     pub fn draw(&self, canvas: &mut Canvas, x0: f32) {
         let view = canvas.view(TOP, BOTTOM);
-        for y in 0..canvas.h {
-            for x in 0..canvas.w {
-                let [u, v] = view.back(x, y);
-                if (0.0..320.0).contains(&u) && (TOP..BOTTOM).contains(&v) {
-                    canvas.px[y * canvas.w + x] = self.land.sample(x0 + u, v - TOP);
-                }
-            }
-        }
+        canvas.paint(view, |[u, v]| {
+            let inside = (0.0..320.0).contains(&u) && (TOP..BOTTOM).contains(&v);
+            inside.then(|| self.land.sample(x0 + u, v - TOP))
+        });
         self.draw_stars(canvas, x0, 255);
     }
 
