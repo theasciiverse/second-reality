@@ -226,6 +226,21 @@ and why. The first technique is the one the demo runs with.
   that climbs the ridge by rows, again and again because it is so short:
   charming and quiet; Mosaic, nearest to the original; blocks.
 
+### Lens
+
+- **In 1993:** a glass ball bounces over a picture and enlarges it.
+- **Now:** the picture is characters by weight. In the ball the same
+  characters are large, drawn in Mosaic and bent by the glass.
+- **Why:** a lens shows what a picture is made of, here characters.
+- **Lost and gained:** the face cannot be recognized through the glass any
+  more. In exchange the joke explains itself at first sight.
+- **80x24:** three by two whole letters in the ball, just enough. **Large:**
+  very good, the letters bend visibly.
+- **Others on t:** characters only, the glass as a change of colour; Mosaic,
+  where the face does grow in the glass; blocks.
+- The path of the ball, its shape and its colours are the original's data. The
+  letters fade out towards the rim, where they would be too narrow to read.
+
 ### Plasma
 
 - **In 1993:** two plasmas, on alternate pixels, 80 columns wide, so that the
@@ -271,16 +286,6 @@ and why. The first technique is the one the demo runs with.
 - **Now:** as the titles. **80x24:** plain type.
 
 ## The parts that are not in yet
-
-### Lens
-
-- **In 1993:** a glass ball bounces over a picture and enlarges it.
-- **Technique:** the picture is in small characters by weight. Inside the ball
-  each cell of the picture is one large built letter of the same kind.
-- **Why:** a lens shows what a picture is made of, here characters.
-- **Lost and gained:** no smooth bending of the light; a joke that explains
-  itself.
-- **80x24:** the ball is some twenty cells wide, just enough. **Large:** good.
 
 ### Rotozoomer
 

@@ -14,6 +14,8 @@ Press `t` to see a part in another technique and `i` to read what you see.
 
 ![City, the first version and this one](screenshots/8-city.png)
 
+![Lens in its four techniques](screenshots/techniques-lens.png)
+
 ## The demo
 
 It was first called *Unreal ][ - The 2nd Reality*, after Future Crew's own
@@ -67,7 +69,7 @@ pictures show.
 | **Circles** | 19 s | Two sets of rings make patterns | not in it | in | very good, wider rings in small windows |
 | **Bars and troll** | 44 s | Turning bars to the beat, then a picture | not in it | in | bars very good, picture good |
 | **Forest scroller** | 29 s | A text bends over leafy hills | not in it | in | good, letters easier to read in large windows |
-| Lens | 26 s | A glass ball bounces over a picture | Blocks | medium | good |
+| **Lens** | 17 s | A glass ball bounces over a picture | not in it | in | very good, few letters in the glass at 80x24 |
 | Rotozoomer | 30 s | The picture turns and zooms | Blocks | easy | very good |
 | **Plasma** | 37 s | Flowing colours that drop away | Blocks | in | very good, bands in 256 colours |
 | **Plasma cube** | 29 s | A cube with plasma on its sides | Blocks | in | very good |

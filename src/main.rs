@@ -12,6 +12,7 @@ mod s3m;
 mod scene;
 mod show;
 mod sound;
+mod stamps;
 mod term;
 #[cfg(test)]
 mod tests;

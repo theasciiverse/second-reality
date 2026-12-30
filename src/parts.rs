@@ -10,6 +10,7 @@ pub mod cube;
 pub mod ending;
 pub mod forest;
 pub mod glenz;
+pub mod lens;
 pub mod plasma;
 pub mod ships;
 pub mod titles;
