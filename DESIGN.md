@@ -241,6 +241,20 @@ and why. The first technique is the one the demo runs with.
 - The path of the ball, its shape and its colours are the original's data. The
   letters fade out towards the rim, where they would be too narrow to read.
 
+### Rotozoomer
+
+- **In 1993:** the same picture turns and zooms.
+- **Now:** Mosaic from afar. As it comes close, the dots of the picture turn
+  into letters, which grow and turn with it until one fills many cells.
+- **Why:** BB zooms into letters too; here the zoom is the effect itself. It
+  also takes up what the lens has just said.
+- **Lost and gained:** close up the picture gets darker between its letters.
+  The original shows square dots there.
+- **80x24:** very good. **Large:** very good. Smaller pieces of the picture
+  become letters there, so that they come out at the same distance.
+- **Others on t:** characters by weight that stand while the picture turns
+  below them; Mosaic alone; blocks.
+
 ### Plasma
 
 - **In 1993:** two plasmas, on alternate pixels, 80 columns wide, so that the
@@ -286,15 +300,6 @@ and why. The first technique is the one the demo runs with.
 - **Now:** as the titles. **80x24:** plain type.
 
 ## The parts that are not in yet
-
-### Rotozoomer
-
-- **In 1993:** the same picture turns and zooms.
-- **Technique:** Mosaic from afar, and the closer it comes, the more the dots
-  of the picture turn into letters, until one letter fills many cells.
-- **Why:** BB zooms into letters too; here the zoom is the effect itself.
-- **Lost and gained:** the picture is coarse at half distance.
-- **80x24:** good. **Large:** very good.
 
 ### Vector balls
 

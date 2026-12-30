@@ -70,7 +70,7 @@ pictures show.
 | **Bars and troll** | 44 s | Turning bars to the beat, then a picture | not in it | in | bars very good, picture good |
 | **Forest scroller** | 29 s | A text bends over leafy hills | not in it | in | good, letters easier to read in large windows |
 | **Lens** | 17 s | A glass ball bounces over a picture | not in it | in | very good, few letters in the glass at 80x24 |
-| Rotozoomer | 30 s | The picture turns and zooms | Blocks | easy | very good |
+| **Rotozoomer** | 30 s | The picture turns and zooms | not in it | in | very good |
 | **Plasma** | 37 s | Flowing colours that drop away | Blocks | in | very good, bands in 256 colours |
 | **Plasma cube** | 29 s | A cube with plasma on its sides | Blocks | in | very good |
 | Vector balls | 37 s | 512 dots fall, dance and form shapes | Braille with blocks for shadows | medium | good |

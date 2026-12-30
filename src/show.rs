@@ -18,6 +18,7 @@ use crate::parts::plasma::Plasma;
 use crate::parts::ships::Ships;
 use crate::parts::titles::Titles;
 use crate::parts::tunnel::Tunnel;
+use crate::parts::turning::Turning;
 use crate::parts::{FRAMES, Kind, Part, blast, ending, tunnel};
 use crate::s3m::{Module, Player, Position, RATE, Score};
 use crate::text::Grid;
@@ -155,6 +156,13 @@ impl Show {
                 lens,
                 turning,
                 Box::new(Lens::new(ball - lens)),
+            ),
+            (
+                "Rotozoomer",
+                DANCE,
+                turning,
+                plasma,
+                Box::new(Turning::new()),
             ),
             (
                 "Plasma",
