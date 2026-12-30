@@ -16,6 +16,7 @@ use crate::parts::plasma::Plasma;
 use crate::parts::ships::Ships;
 use crate::parts::titles::Titles;
 use crate::parts::tunnel::Tunnel;
+use crate::parts::waves::Waves;
 use crate::parts::{FRAMES, Kind, Part, blast, ending, mirror as glass, tunnel};
 use crate::s3m::{Module, Player, Position, RATE, Score};
 use crate::text::Grid;
@@ -76,17 +77,14 @@ impl Show {
         // Every part leaves when its music says that the next mark comes.
         let balls = colours.time_of(75, 64 - 4);
         let mirror = colours.time_of(86, 64 - 3);
+        let waves = colours.time_of(91, 64 - 11) + glass::FADE_OUT / FRAMES;
         let city = City::new(&town);
         let ending = city.length();
 
         let starts: [(usize, usize, f64); 4] = [
             (0, 0, bang + blast::LENGTH),
             (1, 0, tunnel_start + tunnel::LENGTH as f64 / FRAMES),
-            (
-                1,
-                62,
-                colours.time_of(91, 64 - 11) + glass::FADE_OUT / FRAMES,
-            ),
+            (1, 62, colours.time_of(96, 64 - 8)),
             (0, 18, ending + ending::LENGTH),
         ];
         let mut stretches = Vec::new();
@@ -119,6 +117,12 @@ impl Show {
                 2,
                 mirror,
                 Box::new(Mirror::new(&colours, mirror)),
+            ),
+            (
+                "Sine field",
+                2,
+                waves,
+                Box::new(Waves::new(&colours, waves)),
             ),
             ("City", 3, 0.0, Box::new(city)),
             ("End", 3, ending, Box::new(Ending::new())),

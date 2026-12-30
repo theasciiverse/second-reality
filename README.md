@@ -71,7 +71,7 @@ an estimate, and for the parts that are in, what the pictures show.
 | **Plasma cube** | 29 s | A cube with plasma on its sides | Blocks | in | very good |
 | **Vector balls** | 37 s | 512 dots fall, dance and form shapes | not in it; `t` shows it | in | very good, shadows coarse |
 | **Mirror balls** | 30 s | A burning sword mirrored in balls over water | not in it; `t` shows it | in | good, very good in large windows |
-| Sine field | 30 s | A landscape of waves | Blocks | medium | very good |
+| **Sine field** | 29 s | A landscape of waves | not in it; `t` shows it | in | very good |
 | Jumping picture | 14 s | A picture bounces like jelly | Blocks | easy | good |
 | **City** | 56 s | A ship flies through a city | Blocks | in | very good |
 | End logo | 8 s | The Future Crew logo | Blocks | easy | good |

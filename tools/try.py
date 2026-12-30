@@ -104,7 +104,7 @@ def checks(program):
     check("left goes back", run.text().count("part Plasma at") == 2)
     run.key("\t")
     check("Tab opens the list", b"Glass bodies" in run.out)
-    run.key("\x1b[B" * 4 + "\r")
+    run.key("\x1b[B" * 5 + "\r")
     check("the list starts a part", "part City" in run.text())
     for cols, rows in ((200, 60), (20, 8), (5, 2), (1, 1), (300, 100), (100, 30)):
         run.size(cols, rows, 0.7)
@@ -179,7 +179,7 @@ def measure(program, size, seconds):
     cols, rows = map(int, size.split("x"))
     run = Run(program, ["--no-sound"], cols, rows)
     names = "Titles Ships Explosion Glass Tunnel Plasma Cube".split()
-    names += "Balls Mirror City End".split()
+    names += "Balls Mirror Waves City End".split()
     for part, name in enumerate(names):
         run.key(str(part + 1) if part < 9 else "\x1b[C", 0.2)
         if part == 0:

@@ -95,7 +95,7 @@ terminals, Windows Terminal). Everywhere else Mosaic uses quarter blocks, with
 steps in the slopes and nothing missing. `--font-test` shows a hill that is
 smooth if the font has them, and `--mosaic on` or `off` decides.
 
-## The eleven parts that are in
+## The twelve parts that are in
 
 `t` turns through the techniques of a part, `i` tells in one line what is seen
 and why. The first technique is the one the demo runs with.
@@ -227,6 +227,23 @@ and why. The first technique is the one the demo runs with.
   only paper; Mosaic, the closest to the ray tracing; blocks.
 - The characters belong to the screen, so still water stands still.
 
+### Sine field
+
+- **In 1993:** a flight over a land of waves, drawn in columns.
+- **Now:** every row of the land is a line of `_ . - ' / \`: the first four are
+  one flat stroke at four heights. Near lines hide far ones, and crests are
+  lines too. The land's own colour lies under them as dim paper.
+- **Why:** waves are lines, and a line shows the form that even blue hides.
+- **Lost and gained:** darker than the filled land; hills and valleys are
+  clearer.
+- **80x24:** about ten lines, good. **Large:** very good.
+- **Others on t:** the land filled with characters by weight; Mosaic, the most
+  beautiful still; blocks.
+- Characters matched by their form gave slashes in flat places. Slope and
+  height, measured in the cell, gave clean strokes.
+- One step of the flight for two pictures of the PC's screen is a guess: the
+  original went as fast as the PC could. The land fills wide windows.
+
 ### City
 
 - **In 1993:** a flight between houses, flat surfaces, no textures.
@@ -246,7 +263,7 @@ and why. The first technique is the one the demo runs with.
 
 - **Now:** as the titles. **80x24:** plain type.
 
-## The eleven parts that are not in yet
+## The ten parts that are not in yet
 
 ### Circles
 
@@ -295,16 +312,6 @@ and why. The first technique is the one the demo runs with.
   of the picture turn into letters, until one letter fills many cells.
 - **Why:** BB zooms into letters too; here the zoom is the effect itself.
 - **Lost and gained:** the picture is coarse at half distance.
-- **80x24:** good. **Large:** very good.
-
-### Sine field
-
-- **In 1993:** a landscape of waves, drawn in columns.
-- **Technique:** contour lines: every row of the land is one line of
-  `_ - ' / \ │`, near ones hide far ones.
-- **Why:** waves are lines, and a line of characters hides what is behind it
-  for free.
-- **Lost and gained:** the filled colour is gone, form takes over.
 - **80x24:** good. **Large:** very good.
 
 ### Jumping picture

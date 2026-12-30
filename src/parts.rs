@@ -13,6 +13,7 @@ pub mod plasma;
 pub mod ships;
 pub mod titles;
 pub mod tunnel;
+pub mod waves;
 
 use crate::canvas::Canvas;
 use crate::text::Grid;
