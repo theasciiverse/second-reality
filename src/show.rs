@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 use crate::canvas::Canvas;
 use crate::cells;
 use crate::mosaic;
+use crate::parts::balls::Balls;
 use crate::parts::blast::Blast;
 use crate::parts::city::City;
 use crate::parts::cube::Cube;
@@ -71,13 +72,15 @@ impl Show {
         let close = dance.time_of(2, 64 - 19);
         let tunnel_start = dance.time_of(13, 64 - 15);
         let cube = colours.time_of(68, 13);
+        // Every part leaves when its music says that the next mark comes.
+        let balls = colours.time_of(75, 64 - 4);
         let city = City::new(&town);
         let ending = city.length();
 
         let starts: [(usize, usize, f64); 4] = [
             (0, 0, bang + blast::LENGTH),
             (1, 0, tunnel_start + tunnel::LENGTH as f64 / FRAMES),
-            (1, 62, colours.time_of(75, 64 - 4)),
+            (1, 62, colours.time_of(86, 64 - 3)),
             (0, 18, ending + ending::LENGTH),
         ];
         let mut stretches = Vec::new();
@@ -104,6 +107,7 @@ impl Show {
             ("Dot tunnel", 1, tunnel_start, Box::new(Tunnel::new())),
             ("Plasma", 2, 0.0, Box::new(Plasma::new(&colours))),
             ("Plasma cube", 2, cube, Box::new(Cube::new())),
+            ("Vector balls", 2, balls, Box::new(Balls::new())),
             ("City", 3, 0.0, Box::new(city)),
             ("End", 3, ending, Box::new(Ending::new())),
         ];

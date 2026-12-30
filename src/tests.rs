@@ -7,6 +7,8 @@ use crate::s3m::{RATE, Score};
 use crate::show::{Show, Tape, modules};
 use crate::text::{EMPTY, Grid};
 
+mod later;
+
 const SIZES: [(usize, usize); 7] = [
     (80, 24),
     (100, 30),
@@ -21,12 +23,12 @@ const KINDS: [Kind; 4] = [Kind::First, Kind::Second, Kind::Mosaic, Kind::Blocks]
 
 /// One moment inside every part, some parts more than once.
 const MOMENTS: [f64; 14] = [
-    17.0, 55.0, 98.0, 105.6, 112.0, 123.5, 140.0, 162.0, 175.0, 190.0, 225.0, 250.0, 286.0, 294.0,
+    17.0, 55.0, 98.0, 105.6, 112.0, 123.5, 140.0, 162.0, 175.0, 190.0, 225.0, 287.0, 323.0, 331.0,
 ];
 
 /// Characters every terminal font has, apart from the wedges and sextants.
 fn ordinary(glyph: char) -> bool {
-    matches!(glyph, ' '..='~' | '·' | '\u{2500}'..='\u{259f}' | '\u{2800}'..='\u{28ff}')
+    matches!(glyph, ' '..='~' | '·' | 'ä' | 'ö' | '\u{2500}'..='\u{259f}' | '\u{2800}'..='\u{28ff}')
 }
 
 fn wedge(glyph: char) -> bool {
@@ -87,7 +89,7 @@ fn slight_noise_does_not_change_the_characters() {
     // Tones near a border between two characters keep the one they have. A dot
     // that comes out of black is still as good as black and does not count.
     let mut show = Show::new();
-    for time in [98.0, 105.6, 140.0, 274.0] {
+    for time in [98.0, 105.6, 140.0, 311.0] {
         let mut canvas = Canvas::new(100, 30);
         let mut grid = Grid::new(100, 30, Colours::True, true);
         show.picture(time, &mut canvas, &mut grid);
@@ -176,7 +178,7 @@ fn a_picture_does_not_depend_on_what_was_shown_before() {
     let mut straight = Show::new();
     let mut jumping = Show::new();
     for time in [
-        55.0, 98.0, 106.0, 128.0, 140.0, 148.0, 160.0, 184.0, 215.0, 250.0, 286.0,
+        55.0, 98.0, 106.0, 128.0, 140.0, 148.0, 160.0, 184.0, 215.0, 287.0, 323.0,
     ] {
         jumping.draw(time + 3.0, &mut canvas);
         jumping.draw(time, &mut canvas);
@@ -192,12 +194,12 @@ fn a_picture_does_not_depend_on_what_was_shown_before() {
 #[test]
 fn parts_come_in_order_and_fill_the_show() {
     let show = Show::new();
-    assert_eq!(show.entries.len(), 9);
+    assert_eq!(show.entries.len(), 10);
     for (i, entry) in show.entries.iter().enumerate() {
         assert_eq!(show.current(entry.start), i);
         assert_eq!(show.current(entry.start + 1.0), i);
     }
-    assert!((show.length - 298.59).abs() < 0.1, "{}", show.length);
+    assert!((show.length - 335.57).abs() < 0.1, "{}", show.length);
     for pair in show.stretches.windows(2) {
         assert!((pair[0].end - pair[1].start).abs() < 1e-9);
     }
@@ -309,8 +311,8 @@ fn time_pictures() {
             ("dots", 162.0),
             ("plasma", 190.0),
             ("cube", 225.0),
-            ("city", 274.0),
-            ("end", 294.0),
+            ("city", 311.0),
+            ("end", 331.0),
         ] {
             let mut line = format!("{cols}x{rows} {name:7}");
             for kind in KINDS {

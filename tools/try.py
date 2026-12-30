@@ -104,7 +104,7 @@ def checks(program):
     check("left goes back", run.text().count("part Plasma at") == 2)
     run.key("\t")
     check("Tab opens the list", b"Glass bodies" in run.out)
-    run.key("\x1b[B\x1b[B\r")
+    run.key("\x1b[B" * 3 + "\r")
     check("the list starts a part", "part City" in run.text())
     for cols, rows in ((200, 60), (20, 8), (5, 2), (1, 1), (300, 100), (100, 30)):
         run.size(cols, rows, 0.7)
@@ -156,6 +156,11 @@ def checks(program):
         os.waitpid(run.pid, 0)
     # The end of the show, from the last part.
     run = Run(program, [*quiet, "--part", "9"])
+    run.read(0.5)
+    for _ in range(20):
+        if "part End at" in run.text():
+            break
+        run.key("\x1b[C", 0.2)
     run.read(9.8)
     check("the list opens at the end", "the show is over" in run.text() and b"Enter play" in run.out)
     run.key(" ", 0.5)
@@ -173,15 +178,16 @@ def checks(program):
 def measure(program, size, seconds):
     cols, rows = map(int, size.split("x"))
     run = Run(program, ["--no-sound"], cols, rows)
-    names = "Titles Ships Explosion Glass Tunnel Plasma Cube City End".split()
+    names = "Titles Ships Explosion Glass Tunnel Plasma Cube".split()
+    names += "Balls City End".split()
     for part, name in enumerate(names):
-        run.key(str(part + 1), 0.2)
+        run.key(str(part + 1) if part < 9 else "\x1b[C", 0.2)
         if part == 0:
             run.read(42)  # the horizon comes in after 40 seconds
         elif part == 3:
             run.read(19)  # both bodies
-        elif part == 7:
-            run.read(6)
+        elif name in ("Balls", "Mirror", "Waves", "City", "Hidden"):
+            run.read(9)
         cpu, clock, sent = run.cpu(), time.time(), run.read(seconds)
         passed = time.time() - clock
         print(f"{size} {name:10} {100 * (run.cpu() - cpu) / passed:5.1f} % CPU {sent / passed / 1000:7.0f} kB/s")

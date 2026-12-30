@@ -69,7 +69,7 @@ an estimate, and for the parts that are in, what the pictures show.
 | Rotozoomer | 30 s | The picture turns and zooms | Blocks | easy | very good |
 | **Plasma** | 37 s | Flowing colours that drop away | Blocks | in | very good, bands in 256 colours |
 | **Plasma cube** | 29 s | A cube with plasma on its sides | Blocks | in | very good |
-| Vector balls | 37 s | 512 dots fall, dance and form shapes | Braille with blocks for shadows | medium | good |
+| **Vector balls** | 37 s | 512 dots fall, dance and form shapes | not in it; `t` shows it | in | very good, shadows coarse |
 | Mirror balls | 30 s | A text mirrored in balls over water | Blocks | medium | needs a large window |
 | Sine field | 30 s | A landscape of waves | Blocks | medium | very good |
 | Jumping picture | 14 s | A picture bounces like jelly | Blocks | easy | good |

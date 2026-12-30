@@ -95,7 +95,7 @@ terminals, Windows Terminal). Everywhere else Mosaic uses quarter blocks, with
 steps in the slopes and nothing missing. `--font-test` shows a hill that is
 smooth if the font has them, and `--mosaic on` or `off` decides.
 
-## The nine parts that are in
+## The ten parts that are in
 
 `t` turns through the techniques of a part, `i` tells in one line what is seen
 and why. The first technique is the one the demo runs with.
@@ -194,6 +194,23 @@ and why. The first technique is the one the demo runs with.
 - **80x24:** good. **Large:** very good.
 - **Others on t:** the four shades; Mosaic; blocks.
 
+### Vector balls
+
+- **In 1993:** 512 dots fall, dance and form shapes over a floor, with
+  shadows.
+- **Now:** every ball is a few Braille dots, light when near. The shadows are
+  dim shades `░` on the paper of the floor. The dance is worked out step by
+  step from the original's own random numbers and tables.
+- **Why:** the dot is the subject, as in the tunnel. A shadow must be another
+  material to be seen as one.
+- **Lost and gained:** shadows are as coarse as a cell, and the floor is a
+  little lighter than it was, or they would not show. The dance is complete.
+- **80x24:** good, a ball is one dot. **Large:** very good, balls get a body.
+- **Others on t:** a character for each ball, from `.` far away to `o` up
+  close; blocks, with the sharpest shadows.
+- One step of the dance for each picture of the PC's screen is a guess: the
+  original went as fast as the PC could, up to that.
+
 ### City
 
 - **In 1993:** a flight between houses, flat surfaces, no textures.
@@ -213,7 +230,7 @@ and why. The first technique is the one the demo runs with.
 
 - **Now:** as the titles. **80x24:** plain type.
 
-## The thirteen parts that are not in yet
+## The twelve parts that are not in yet
 
 ### Circles
 
@@ -262,15 +279,6 @@ and why. The first technique is the one the demo runs with.
   of the picture turn into letters, until one letter fills many cells.
 - **Why:** BB zooms into letters too; here the zoom is the effect itself.
 - **Lost and gained:** the picture is coarse at half distance.
-- **80x24:** good. **Large:** very good.
-
-### Vector balls
-
-- **In 1993:** 512 dots fall, dance and form shapes, with shadows.
-- **Technique:** Braille for the dots, the shadows as dim shades `░` on the
-  floor.
-- **Why:** dots again; the shadow must be another material to be seen as one.
-- **Lost and gained:** dots have one size; the dance stays complete.
 - **80x24:** good. **Large:** very good.
 
 ### Mirror balls

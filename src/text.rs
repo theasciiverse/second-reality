@@ -429,7 +429,7 @@ pub fn picture(grid: &mut Grid, canvas: &Canvas, style: &Style) {
 }
 
 /// Braille bits for the fields two across and four down in a cell.
-const DOTS: [u32; 8] = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80];
+pub const DOTS: [u32; 8] = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80];
 
 /// Lays the canvas's lines over the cells as rows of Braille dots.
 pub fn dotted_lines(grid: &mut Grid, canvas: &Canvas) {
