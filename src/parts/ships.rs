@@ -60,7 +60,7 @@ impl Ships {
 }
 
 /// Characters whose form reads as an edge or a corner.
-pub const SHAPES: &str = "dbqpPYL7JTV^v/\\|-_=~\"'`,.:!()<>[]jrFMHoA";
+pub const SHAPES: &str = "dbqpPYL7JTV^v/\\|-_=~\"'`,.:()<>[]jrFMHoA";
 
 impl Part for Ships {
     fn draw(&mut self, time: f64, canvas: &mut Canvas) {

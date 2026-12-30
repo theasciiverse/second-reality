@@ -1,14 +1,14 @@
 //! The explosion, and the title that comes out of its light. From
 //! PAM/OUTTAA.C (Trug, Wildfire) and BEG/BEG.C; picture by Pixel.
 
-use super::titles::Horizon;
+use super::titles::{Horizon, Night};
 use super::{FRAMES, Kind, Look, Part};
 use crate::canvas::{Canvas, Image, Picture, Rgb, View, WHITE, vga};
 use crate::cells::Colours;
 use crate::glyphs::Set;
 use crate::mosaic;
 use crate::scene::{BOTTOM, TOP};
-use crate::text::{self, Edges, Grid, Style};
+use crate::text::{self, Edges, Grid, Style, Window};
 
 const STEP: f64 = 4.0 / FRAMES;
 const STEPS: usize = 45;
@@ -26,7 +26,7 @@ pub const LENGTH: f64 = STEPS as f64 * STEP + WHITE_TIME + FADE;
 const LOOKS: [Look; 4] = [
     (
         Kind::First,
-        "Explosion: characters by weight, as in AAlib, because fire is all light.",
+        "Explosion: characters by weight burst into the land, for fire is all light.",
     ),
     (
         Kind::Second,
@@ -49,6 +49,11 @@ pub struct Blast {
     shapes: Set,
     palette: Vec<Rgb>,
     picture: Image,
+    /// The film with the land brought out, and where there is fire or smoke.
+    clear: Image,
+    first: Image,
+    fire: Vec<bool>,
+    night: Night,
     done: usize,
     at: usize,
     title: Image,
@@ -71,6 +76,18 @@ impl Blast {
                 h: 200,
                 px: vec![palette[0]; 64_000],
             },
+            clear: Image {
+                w: 0,
+                h: 0,
+                px: Vec::new(),
+            },
+            first: Image {
+                w: 0,
+                h: 0,
+                px: Vec::new(),
+            },
+            fire: Vec::new(),
+            night: Night::new(),
             palette,
             tones: Set::ramp(TONES),
             shapes: Set::new(FORMS),
@@ -79,6 +96,20 @@ impl Blast {
             at: 0,
             title: title().rgb(),
             horizon: Horizon::new(&Picture::load(include_bytes!("../../data/horizon.pic"))),
+        }
+    }
+
+    fn mark_fire(&self, canvas: &mut Canvas, view: View) {
+        let [left, top] = view.at(0.0, 0.0);
+        for y in 0..canvas.h {
+            let v = (y as f32 + 0.5 - top) / view.sy;
+            for x in 0..canvas.w {
+                let u = (x as f32 + 0.5 - left) / view.sx;
+                if (0.0..320.0).contains(&u) && (0.0..200.0).contains(&v) {
+                    let at = v as usize * 320 + u as usize;
+                    canvas.marks[y * canvas.w + x] = u16::from(self.fire[at]);
+                }
+            }
         }
     }
 
@@ -102,11 +133,14 @@ impl Blast {
         }
         self.at = self.at.next_multiple_of(16);
         self.done += 1;
+        if self.done == 1 {
+            self.first = self.picture.clone();
+        }
     }
 }
 
-pub const TONES: &str = " .-:~;!+=ixoeaXw#8W@";
-pub const FORMS: &str = "LJ7TFVY^v/\\|-_=~\"'`,.:;!()<>[]MW#8";
+pub const TONES: &str = " .-:~;+=ixoeaXw#8W@";
+pub const FORMS: &str = "LJ7TFVY^v/\\|-_=~\"'`,.:;()<>[]MW#8";
 
 /// The title: print on white paper.
 pub fn print_style<'a>(tones: &'a Set, shapes: &'a Set) -> Style<'a> {
@@ -146,12 +180,21 @@ impl Part for Blast {
                 (self.done, self.at) = (0, 0);
                 self.picture.px.fill(self.palette[0]);
             }
-            while self.done < wanted {
-                self.next();
+            if self.done < wanted {
+                while self.done < wanted {
+                    self.next();
+                }
+                (self.clear, self.fire) = self.horizon.under(&self.picture, &self.first);
             }
             self.film = true;
             // The film has the borders of the ships' picture, but no stars.
-            place_picture(&self.picture, canvas.view(TOP, BOTTOM), canvas);
+            let view = canvas.view(TOP, BOTTOM);
+            if canvas.kind == Kind::Blocks {
+                place_picture(&self.picture, view, canvas);
+            } else {
+                place_picture(&self.clear, view, canvas);
+                self.mark_fire(canvas, view);
+            }
             self.horizon.draw_stars(canvas, 320.0, 24);
             canvas.fade(WHITE, f32::from(GLARE[step]) / 64.0);
             return;
@@ -181,7 +224,17 @@ impl Part for Blast {
             mosaic::picture(grid, canvas);
             return;
         }
-        text::picture(grid, canvas, &style);
+        let window = Window::new(canvas);
+        for row in 0..grid.rows {
+            for col in 0..grid.cols {
+                // The land stays what it was, and the fire breaks into it.
+                if self.film && canvas.kind == Kind::First && window.mark(col, row).0 < 0.5 {
+                    self.night.land(grid, &window, col, row);
+                } else {
+                    text::picture_cell(grid, &window, col, row, &style);
+                }
+            }
+        }
         text::stars(grid, canvas);
         grid.colours = colours;
     }

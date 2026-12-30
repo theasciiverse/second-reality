@@ -336,6 +336,9 @@ pub struct Horizon {
 /// brighter than the sky.
 const SKY: usize = 100;
 const STAR: i32 = 24;
+/// A film's colours differ this much from the land's without meaning it.
+const OTHER: u8 = 20;
+const SPARK: u8 = 60;
 
 /// Land is brighter than this, and begins below this line.
 const GROUND: f32 = 0.045;
@@ -416,6 +419,35 @@ impl Horizon {
             inside.then(|| land.sample(x0 + u, v - TOP))
         });
         self.draw_stars(canvas, x0, 255);
+    }
+
+    /// A film over the land from column 320 on, with the land brought out as in
+    /// `draw`, and where the film shows something else than land.
+    /// `first` is the film's first picture: its colours for the land differ a
+    /// little from ours, and only the spark in it is no land.
+    pub fn under(&self, film: &Image, first: &Image) -> (Image, Vec<bool>) {
+        let mut out = film.clone();
+        let mut other = vec![false; film.px.len()];
+        for (y, line) in out.px.chunks_exact_mut(film.w).enumerate() {
+            let Some(row) = y.checked_sub(TOP as usize).filter(|row| *row < self.land.h) else {
+                continue;
+            };
+            for (x, px) in line.iter_mut().enumerate() {
+                let at = row * self.land.w + 320 + x;
+                let clear = self.clear.px[at];
+                let mut land = first.px[y * film.w + x];
+                if (0..3).any(|i| land[i].abs_diff(self.land.px[at][i]) > SPARK) {
+                    land = self.land.px[at];
+                }
+                let most = (0..3).map(|i| px[i].abs_diff(land[i])).max();
+                other[y * film.w + x] = most > Some(OTHER);
+                *px = std::array::from_fn(|i| {
+                    let value = i32::from(clear[i]) + i32::from(px[i]) - i32::from(land[i]);
+                    value.clamp(0, 255) as u8
+                });
+            }
+        }
+        (out, other)
     }
 
     /// Lights the stars where the picture is no brighter than `limit`.

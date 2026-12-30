@@ -148,6 +148,9 @@ and why. The first technique is the one the demo runs with.
 - **80x24:** both work. **Large:** the logo is nearly the original.
 - **Others on t:** no colour at all, the way BB did it, the title as black on
   white print; Mosaic; blocks.
+- The film shows the land as well. Where it is only land it stays Mosaic, as in
+  the parts before; only fire and smoke are characters, so the blast breaks
+  into the picture.
 
 ### Glass bodies
 
