@@ -191,6 +191,23 @@ and why. The first technique is the one the demo runs with.
   original's. The rings are not its two pictures but the formula they follow,
   found by measuring.
 
+### Bars and troll
+
+- **In 1993:** white falls away in four columns on the beat, bars turn and
+  leave echoes, and a picture of a troll slides in, shakes and is switched off
+  like a television.
+- **Now:** the bars are `│ ─ ╱ ╲` by their direction, crossings are `█`. The
+  troll is AAlib, by form and weight, and comes out of noise. The line that is
+  left of it is `─`, the dot `*`, then `+`, then `·`.
+- **Why:** a bar is a line, and the terminal has line characters. A picture
+  shown for its own sake is what AAlib was made for.
+- **Lost and gained:** there are only four directions of line, so slopes jump
+  from one to the next; the paper keeps the true edge. The beat got sharper.
+- **80x24:** bars very good, the troll coarse but clear. **Large:** both very
+  good.
+- **Others on t:** the four shades; Mosaic, the troll at its finest; blocks.
+- The noise is ours. The original slides the picture in and nothing more.
+
 ### Plasma
 
 - **In 1993:** two plasmas, on alternate pixels, 80 columns wide, so that the
@@ -236,17 +253,6 @@ and why. The first technique is the one the demo runs with.
 - **Now:** as the titles. **80x24:** plain type.
 
 ## The parts that are not in yet
-
-### Bars and troll
-
-- **In 1993:** bars turn to the beat and overlap, then a picture of a troll.
-- **Technique:** the bars are `│ ─ ╱ ╲` by their direction, crossings `█`; the
-  troll is AAlib, by form and weight, coming out of noise.
-- **Why:** a bar is a line, and the terminal has line characters. A picture
-  shown for its own sake is what AAlib was made for.
-- **Lost and gained:** slopes step from one character to the next; the beat
-  gets sharper.
-- **80x24:** bars good, troll coarse. **Large:** both good.
 
 ### Forest scroller
 

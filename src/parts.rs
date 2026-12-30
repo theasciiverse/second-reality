@@ -2,6 +2,7 @@
 //! in seconds, so the show can jump and pause; parts with a history of their
 //! own replay it when the time goes back.
 
+pub mod bars;
 pub mod blast;
 pub mod circles;
 pub mod city;

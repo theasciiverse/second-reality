@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 use crate::canvas::Canvas;
 use crate::cells;
 use crate::mosaic;
+use crate::parts::bars::Bar;
 use crate::parts::blast::Blast;
 use crate::parts::circles::Circles;
 use crate::parts::city::City;
@@ -84,6 +85,7 @@ impl Show {
         // The two sets of rings go into white 925 ticks later.
         let flash = dance.after_ticks(circles, 925.0) - circles;
         let bars = dance.time_of(24, 63);
+        let forest = dance.time_of(42, 1);
         let plasma = dance.time_of(62, 0);
         let cube = dance.time_of(68, 13);
         let city = City::new(town);
@@ -126,6 +128,13 @@ impl Show {
                 circles,
                 bars,
                 Box::new(Circles::new(flash)),
+            ),
+            (
+                "Bars and troll",
+                DANCE,
+                bars,
+                forest,
+                Box::new(Bar::new(dance, bars)),
             ),
             (
                 "Plasma",
