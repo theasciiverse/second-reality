@@ -23,7 +23,7 @@ const KINDS: [Kind; 4] = [Kind::First, Kind::Second, Kind::Mosaic, Kind::Blocks]
 
 /// One moment inside every part, some parts more than once.
 const MOMENTS: [f64; 14] = [
-    17.0, 55.0, 98.0, 105.6, 112.0, 123.5, 140.0, 162.0, 175.0, 190.0, 225.0, 345.3, 381.3, 399.5,
+    17.0, 55.0, 98.0, 105.6, 112.0, 123.5, 140.0, 162.0, 175.0, 190.0, 225.0, 345.3, 381.3, 507.8,
 ];
 
 /// Characters every terminal font has, apart from the wedges and sextants.
@@ -194,12 +194,12 @@ fn a_picture_does_not_depend_on_what_was_shown_before() {
 #[test]
 fn parts_come_in_order_and_fill_the_show() {
     let show = Show::new();
-    assert_eq!(show.entries.len(), 13);
+    assert_eq!(show.entries.len(), 14);
     for (i, entry) in show.entries.iter().enumerate() {
         assert_eq!(show.current(entry.start), i);
         assert_eq!(show.current(entry.start + 1.0), i);
     }
-    assert!((show.length - 404.13).abs() < 0.1, "{}", show.length);
+    assert!((show.length - 512.43).abs() < 0.1, "{}", show.length);
     for pair in show.stretches.windows(2) {
         assert!((pair[0].end - pair[1].start).abs() < 1e-9);
     }
@@ -312,7 +312,7 @@ fn time_pictures() {
             ("plasma", 190.0),
             ("cube", 225.0),
             ("city", 369.3),
-            ("end", 399.5),
+            ("end", 507.8),
         ] {
             let mut line = format!("{cols}x{rows} {name:7}");
             for kind in KINDS {

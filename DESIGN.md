@@ -95,7 +95,7 @@ terminals, Windows Terminal). Everywhere else Mosaic uses quarter blocks, with
 steps in the slopes and nothing missing. `--font-test` shows a hill that is
 smooth if the font has them, and `--mosaic on` or `off` decides.
 
-## The thirteen parts that are in
+## The fourteen parts that are in
 
 `t` turns through the techniques of a part, `i` tells in one line what is seen
 and why. The first technique is the one the demo runs with.
@@ -269,11 +269,28 @@ and why. The first technique is the one the demo runs with.
 - **80x24:** readable. **Large:** nearly the original.
 - **Others on t:** characters by form and weight all the way; blocks.
 
+### Credits
+
+- **In 1993:** 21 small pictures of the parts, each over the names of those who
+  made it. The pictures slide in from the right, the text comes from below.
+- **Now:** a portrait in characters by weight, and beside it the jobs and names
+  in plain type, typed out. A drawing on white paper is printed on it.
+- **Why:** that is a bow to the life stories in BB.
+- **Lost and gained:** the pictures get coarse; the names get clear. The
+  portraits slide by whole cells and keep their characters.
+- **80x24:** pictures of 50 by 19 cells, coarse. **Large:** good.
+- **Others on t:** Mosaic pictures over the names, placed as in 1993. In
+  windows too narrow for both, the names are below as well.
+- By form as well as weight was tried first: in pictures this small every cell
+  has an edge, and faces turned into heaps of letters.
+- Pictures and names are those of the released program. The ones beside the
+  source are older, with a placeholder for a missing picture.
+
 ### End card (ours, not in the original)
 
 - **Now:** as the titles. **80x24:** plain type.
 
-## The nine parts that are not in yet
+## The eight parts that are not in yet
 
 ### Circles
 
@@ -331,15 +348,6 @@ and why. The first technique is the one the demo runs with.
 - **Why:** the joke is in the shape of the picture. Letters would hide it.
 - **Lost and gained:** little either way.
 - **80x24:** good. **Large:** very good.
-
-### Credits
-
-- **In 1993:** small pictures, each with a name and a job.
-- **Technique:** AAlib portraits by form and weight beside plain type that is
-  typed out.
-- **Why:** that is a bow to the life stories in BB.
-- **Lost and gained:** the pictures get coarse; the names get clear.
-- **80x24:** pictures of 40 by 16 cells, coarse. **Large:** good.
 
 ### End scroller
 

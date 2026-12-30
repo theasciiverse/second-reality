@@ -8,6 +8,7 @@ use crate::mosaic;
 use crate::parts::balls::Balls;
 use crate::parts::blast::Blast;
 use crate::parts::city::City;
+use crate::parts::credits::Credits;
 use crate::parts::cube::Cube;
 use crate::parts::ending::Ending;
 use crate::parts::glenz::Glenz;
@@ -81,7 +82,9 @@ impl Show {
         let waves = colours.time_of(91, 64 - 11) + glass::FADE_OUT / FRAMES;
         let city = City::new(&town);
         let logo = city.length();
-        let ending = town.time_of(28, 0) + emblem::FADE_OUT;
+        let credits = town.time_of(28, 0) + emblem::FADE_OUT;
+        let people = Credits::new();
+        let ending = credits + people.length();
 
         let starts: [(usize, usize, f64); 4] = [
             (0, 0, bang + blast::LENGTH),
@@ -128,6 +131,7 @@ impl Show {
             ),
             ("City", 3, 0.0, Box::new(city)),
             ("End logo", 3, logo, Box::new(Logo::new(&town, logo))),
+            ("Credits", 3, credits, Box::new(people)),
             ("End", 3, ending, Box::new(Ending::new())),
         ];
         Self {

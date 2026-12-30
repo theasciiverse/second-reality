@@ -5,6 +5,7 @@
 pub mod balls;
 pub mod blast;
 pub mod city;
+pub mod credits;
 pub mod cube;
 pub mod ending;
 pub mod glenz;
