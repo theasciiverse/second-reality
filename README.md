@@ -66,7 +66,7 @@ pictures show.
 | **Dot tunnel** | 15 s | Rings of dots along a curve | Braille | in | very good |
 | **Circles** | 19 s | Two sets of rings make patterns | not in it | in | very good, wider rings in small windows |
 | **Bars and troll** | 44 s | Turning bars to the beat, then a picture | not in it | in | bars very good, picture good |
-| Forest scroller | 30 s | A text bends over leafy hills | Blocks | medium | needs a large window |
+| **Forest scroller** | 29 s | A text bends over leafy hills | not in it | in | good, letters easier to read in large windows |
 | Lens | 26 s | A glass ball bounces over a picture | Blocks | medium | good |
 | Rotozoomer | 30 s | The picture turns and zooms | Blocks | easy | very good |
 | **Plasma** | 37 s | Flowing colours that drop away | Blocks | in | very good, bands in 256 colours |

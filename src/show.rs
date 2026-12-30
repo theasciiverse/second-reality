@@ -11,6 +11,7 @@ use crate::parts::circles::Circles;
 use crate::parts::city::City;
 use crate::parts::cube::Cube;
 use crate::parts::ending::Ending;
+use crate::parts::forest::Forest;
 use crate::parts::glenz::Glenz;
 use crate::parts::plasma::Plasma;
 use crate::parts::ships::Ships;
@@ -86,6 +87,7 @@ impl Show {
         let flash = dance.after_ticks(circles, 925.0) - circles;
         let bars = dance.time_of(24, 63);
         let forest = dance.time_of(42, 1);
+        let lens = forest + Forest::length(dance, forest);
         let plasma = dance.time_of(62, 0);
         let cube = dance.time_of(68, 13);
         let city = City::new(town);
@@ -135,6 +137,13 @@ impl Show {
                 bars,
                 forest,
                 Box::new(Bar::new(dance, bars)),
+            ),
+            (
+                "Forest scroller",
+                DANCE,
+                forest,
+                lens,
+                Box::new(Forest::new(dance, forest)),
             ),
             (
                 "Plasma",

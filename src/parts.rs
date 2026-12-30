@@ -8,6 +8,7 @@ pub mod circles;
 pub mod city;
 pub mod cube;
 pub mod ending;
+pub mod forest;
 pub mod glenz;
 pub mod plasma;
 pub mod ships;

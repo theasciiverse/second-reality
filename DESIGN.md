@@ -208,6 +208,24 @@ and why. The first technique is the one the demo runs with.
 - **Others on t:** the four shades; Mosaic, the troll at its finest; blocks.
 - The noise is ours. The original slides the picture in and nothing more.
 
+### Forest scroller
+
+- **In 1993:** a text bends over a hill behind leaves.
+- **Now:** every letter is built of itself, an A of A's, and bends over the
+  hill exactly as in 1993, behind the leaves. The hill is `. - ~ : = +` by
+  weight, the leaves are `% & * "` in greens.
+- **Why:** the text is text, and this way it can be read twice.
+- **What changed from the plan:** the letters were to climb by rows and not to
+  bend. But on this hill a letter is a third of the screen high, so even at
+  80x24 it has cells enough to be built, and the bend is the whole effect.
+- **Lost and gained:** letters behind much foliage lose more than in blocks.
+  The rest names itself.
+- **80x24:** two or three letters at a time, readable once one knows the text.
+  **Large:** clear.
+- **Others on t:** the plan, a line of plain type with one cell for a letter
+  that climbs the ridge by rows, again and again because it is so short:
+  charming and quiet; Mosaic, nearest to the original; blocks.
+
 ### Plasma
 
 - **In 1993:** two plasmas, on alternate pixels, 80 columns wide, so that the
@@ -253,15 +271,6 @@ and why. The first technique is the one the demo runs with.
 - **Now:** as the titles. **80x24:** plain type.
 
 ## The parts that are not in yet
-
-### Forest scroller
-
-- **In 1993:** a text bends over hills behind leaves.
-- **Technique:** a real line of text, each letter a cell or a small built
-  letter, moves over the hills; the forest is `% & * "` in greens.
-- **Why:** the text is text. In a terminal it can simply be read.
-- **Lost and gained:** the letters no longer bend, they climb by rows.
-- **80x24:** plain letters. **Large:** built letters.
 
 ### Lens
 
