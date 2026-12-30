@@ -5,7 +5,7 @@
 #
 # Tags look like v1.0.0. Rust is pinned. Linux builds are static musl. Every
 # build is played by asciiverse/play-check.py on its own system first.
-# By hand without a tag it builds and checks a branch and releases nothing.
+# Started by hand without a tag it builds and checks a branch and releases nothing.
 
 name: release
 

@@ -1,5 +1,5 @@
 # Installs a release through av and plays it on the six machines hub's smoke test
-# uses, before the title is in the public catalog. Afterwards hub's own smoke
+# uses, before a title is in the public catalog. Afterwards hub's own smoke
 # workflow does this. By hand: -f tag=v1.0.0
 
 name: smoke
