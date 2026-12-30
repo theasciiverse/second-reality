@@ -170,6 +170,27 @@ and why. The first technique is the one the demo runs with.
 - **Others on t:** one character for each dot, from `.` far away to `O` up
   close. It shows the depth and loses the density.
 
+### Circles
+
+- **In 1993:** one set of rings, then two that lie over each other and make
+  patterns.
+- **Now:** one set of rings is the paper, in blue. The other is the ink on it,
+  in characters by form: `( ) - / \`. Where the second set lies, the paper
+  turns warm too.
+- **Why:** the pattern comes from two layers, and a cell has two.
+- **Lost and gained:** the grey steps inside a ring are few. Both sets can be
+  followed by eye while they cross, which the original's sum does not allow.
+- **80x24:** the rings are drawn up to 1.4 times as wide, or cells would be
+  too few for them. **Large:** the original's size, and the patterns appear as
+  they should.
+- **Others on t:** the sum of both in five characters by weight, which looks
+  printed; Mosaic, the sharpest rings; blocks.
+- Ink alone was not enough: a letter covers too little of its cell to show a
+  ring. The warm paper was added after looking at it.
+- Movement, colours, the flash and the swing of the second set are the
+  original's. The rings are not its two pictures but the formula they follow,
+  found by measuring.
+
 ### Plasma
 
 - **In 1993:** two plasmas, on alternate pixels, 80 columns wide, so that the
@@ -215,16 +236,6 @@ and why. The first technique is the one the demo runs with.
 - **Now:** as the titles. **80x24:** plain type.
 
 ## The parts that are not in yet
-
-### Circles
-
-- **In 1993:** two sets of rings lie over each other and make patterns.
-- **Technique:** one set of rings is the paper, the other the ink, in
-  characters by form: `( ) - / \`.
-- **Why:** the pattern comes from two layers, and a cell has two.
-- **Lost and gained:** thin rings are lost; the crossings light up as letters.
-- **80x24:** fewer and wider rings, or it flickers. **Large:** the patterns
-  appear as they should.
 
 ### Bars and troll
 

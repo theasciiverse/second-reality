@@ -64,7 +64,7 @@ pictures show.
 | **Explosion and title** | 11 s | A film of a blast, then the logo | Blocks | in | very good |
 | **Glass bodies** | 37 s | See-through solids bounce and grow | Blocks | in | very good |
 | **Dot tunnel** | 15 s | Rings of dots along a curve | Braille | in | very good |
-| Circles | 22 s | Two sets of rings make patterns | Blocks, wider rings in small windows | easy | good, flickers when small |
+| **Circles** | 19 s | Two sets of rings make patterns | not in it | in | very good, wider rings in small windows |
 | Bars and troll | 53 s | Turning bars to the beat, then a picture | Blocks | medium | bars very good, picture good |
 | Forest scroller | 30 s | A text bends over leafy hills | Blocks | medium | needs a large window |
 | Lens | 26 s | A glass ball bounces over a picture | Blocks | medium | good |

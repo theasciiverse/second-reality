@@ -6,6 +6,7 @@ use crate::canvas::Canvas;
 use crate::cells;
 use crate::mosaic;
 use crate::parts::blast::Blast;
+use crate::parts::circles::Circles;
 use crate::parts::city::City;
 use crate::parts::cube::Cube;
 use crate::parts::ending::Ending;
@@ -79,6 +80,10 @@ impl Show {
         // 19 rows before it.
         let close = dance.time_of(2, 64 - 19);
         let tunnel = dance.time_of(13, 64 - 15);
+        let circles = dance.time_of(18, 64 - 4);
+        // The two sets of rings go into white 925 ticks later.
+        let flash = dance.after_ticks(circles, 925.0) - circles;
+        let bars = dance.time_of(24, 63);
         let plasma = dance.time_of(62, 0);
         let cube = dance.time_of(68, 13);
         let city = City::new(town);
@@ -114,6 +119,13 @@ impl Show {
                 tunnel,
                 tunnel + tunnel::LENGTH as f64 / FRAMES,
                 Box::new(Tunnel::new()),
+            ),
+            (
+                "Circles",
+                DANCE,
+                circles,
+                bars,
+                Box::new(Circles::new(flash)),
             ),
             (
                 "Plasma",

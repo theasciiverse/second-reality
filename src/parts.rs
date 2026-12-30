@@ -3,6 +3,7 @@
 //! own replay it when the time goes back.
 
 pub mod blast;
+pub mod circles;
 pub mod city;
 pub mod cube;
 pub mod ending;
