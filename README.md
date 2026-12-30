@@ -13,6 +13,15 @@ Press `t` to see a part in another technique and `i` to read what you see.
 
 ![City, the first version and this one](screenshots/8-city.png)
 
+## The demo
+
+It was first called *Unreal ][ - The 2nd Reality*, after Future Crew's own
+*Unreal*. The Finnish group showed it at the Assembly party on 30 July 1993,
+where it won the PC demo competition, and released it to everyone that October.
+It became one of the best-loved PC demos of its time: in 1999 the readers of
+Slashdot put it among their top 10 hacks of all time. For its 20th birthday, in
+August 2013, Future Crew gave its source and data to the public domain.
+
 ## Start
 
     ./play.sh
