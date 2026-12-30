@@ -11,11 +11,12 @@ use crate::parts::city::City;
 use crate::parts::cube::Cube;
 use crate::parts::ending::Ending;
 use crate::parts::glenz::Glenz;
+use crate::parts::mirror::Mirror;
 use crate::parts::plasma::Plasma;
 use crate::parts::ships::Ships;
 use crate::parts::titles::Titles;
 use crate::parts::tunnel::Tunnel;
-use crate::parts::{FRAMES, Kind, Part, blast, ending, tunnel};
+use crate::parts::{FRAMES, Kind, Part, blast, ending, mirror as glass, tunnel};
 use crate::s3m::{Module, Player, Position, RATE, Score};
 use crate::text::Grid;
 
@@ -74,13 +75,18 @@ impl Show {
         let cube = colours.time_of(68, 13);
         // Every part leaves when its music says that the next mark comes.
         let balls = colours.time_of(75, 64 - 4);
+        let mirror = colours.time_of(86, 64 - 3);
         let city = City::new(&town);
         let ending = city.length();
 
         let starts: [(usize, usize, f64); 4] = [
             (0, 0, bang + blast::LENGTH),
             (1, 0, tunnel_start + tunnel::LENGTH as f64 / FRAMES),
-            (1, 62, colours.time_of(86, 64 - 3)),
+            (
+                1,
+                62,
+                colours.time_of(91, 64 - 11) + glass::FADE_OUT / FRAMES,
+            ),
             (0, 18, ending + ending::LENGTH),
         ];
         let mut stretches = Vec::new();
@@ -108,6 +114,12 @@ impl Show {
             ("Plasma", 2, 0.0, Box::new(Plasma::new(&colours))),
             ("Plasma cube", 2, cube, Box::new(Cube::new())),
             ("Vector balls", 2, balls, Box::new(Balls::new())),
+            (
+                "Mirror balls",
+                2,
+                mirror,
+                Box::new(Mirror::new(&colours, mirror)),
+            ),
             ("City", 3, 0.0, Box::new(city)),
             ("End", 3, ending, Box::new(Ending::new())),
         ];

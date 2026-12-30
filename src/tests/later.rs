@@ -8,7 +8,10 @@ use crate::parts::Kind;
 use crate::show::Show;
 use crate::text::Grid;
 
-const MOMENTS: [(&str, &[f64]); 1] = [("Vector balls", &[1.0, 7.0, 22.0, 31.0, 36.0])];
+const MOMENTS: [(&str, &[f64]); 2] = [
+    ("Vector balls", &[1.0, 7.0, 22.0, 31.0, 36.0]),
+    ("Mirror balls", &[3.5, 8.0, 16.0, 22.0, 28.5]),
+];
 
 fn moments(show: &Show) -> Vec<(&'static str, f64)> {
     let mut out = Vec::new();

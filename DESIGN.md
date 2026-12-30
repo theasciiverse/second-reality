@@ -95,7 +95,7 @@ terminals, Windows Terminal). Everywhere else Mosaic uses quarter blocks, with
 steps in the slopes and nothing missing. `--font-test` shows a hill that is
 smooth if the font has them, and `--mosaic on` or `off` decides.
 
-## The ten parts that are in
+## The eleven parts that are in
 
 `t` turns through the techniques of a part, `i` tells in one line what is seen
 and why. The first technique is the one the demo runs with.
@@ -211,6 +211,22 @@ and why. The first technique is the one the demo runs with.
 - One step of the dance for each picture of the PC's screen is a guess: the
   original went as fast as the PC could, up to that.
 
+### Mirror balls
+
+- **In 1993:** a burning sword flies over water, and two glass balls mirror
+  it. We first took it for a text; the data shows a picture. Every pixel's ray
+  was traced beforehand, and those tables are used here.
+- **Now:** each material has its own characters by weight: waves are `- ~ =`,
+  glass is `c o 0`, fire is `^ * %` and steel is `| ! H #`.
+- **Why:** a mirror shows what it mirrors. The sword keeps its characters in
+  the balls, so its image there is known at once, even without colour.
+- **Lost and gained:** fine drawing on the sword is gone. Water, glass, fire
+  and steel can be told apart.
+- **80x24:** the upper ball's image is only a few cells. **Large:** very good.
+- **Others on t:** the sword and its images built of the word SWORD, the rest
+  only paper; Mosaic, the closest to the ray tracing; blocks.
+- The characters belong to the screen, so still water stands still.
+
 ### City
 
 - **In 1993:** a flight between houses, flat surfaces, no textures.
@@ -230,7 +246,7 @@ and why. The first technique is the one the demo runs with.
 
 - **Now:** as the titles. **80x24:** plain type.
 
-## The twelve parts that are not in yet
+## The eleven parts that are not in yet
 
 ### Circles
 
@@ -280,15 +296,6 @@ and why. The first technique is the one the demo runs with.
 - **Why:** BB zooms into letters too; here the zoom is the effect itself.
 - **Lost and gained:** the picture is coarse at half distance.
 - **80x24:** good. **Large:** very good.
-
-### Mirror balls
-
-- **In 1993:** a text mirrored in balls that hang over water.
-- **Technique:** the text runs as plain type, in the balls it is the same type
-  squeezed towards the rim, in the water it is dim and torn into `~`.
-- **Why:** the mirrored thing is text, so the mirror shows text.
-- **Lost and gained:** true reflections are gone; it can be read at any size.
-- **80x24:** one ball at a time. **Large:** all of them.
 
 ### Sine field
 
@@ -346,10 +353,10 @@ and why. The first technique is the one the demo runs with.
 
 | Technique | Parts |
 | --- | --- |
-| Letters built of letters, plain type | Titles, End, Forest scroller, Mirror balls, End scroller, Credits, Lens |
+| Letters built of letters, plain type | Titles, End, Forest scroller, End scroller, Credits, Lens |
 | Characters by weight | Explosion, the land in Titles and Ships, trees, Bars and troll, Credits |
 | Two layers, ink and paper | Glass bodies, Plasma, Circles |
-| Sets of characters as material | Plasma cube, City, Plasma |
+| Sets of characters as material | Plasma cube, City, Plasma, Mirror balls |
 | Braille | Dot tunnel, glass edges, Vector balls, Hidden part |
 | Line characters | Bars, Sine field |
 | Mosaic | title picture, edges of Ships and City, Jumping picture, End logo, Rotozoomer |
