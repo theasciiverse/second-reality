@@ -82,6 +82,8 @@ class Show:
                        for cell in (self.screen.buffer[row][col] for col in range(self.screen.columns)))
 
     def logged(self):
+        if not os.path.exists(self.log):  # it has only just been started
+            return ""
         with open(self.log, encoding="utf-8", errors="replace") as file:
             return file.read()
 
