@@ -91,7 +91,8 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("second-reality: {error}");
+            // Not eprintln, which panics when the terminal has gone.
+            let _ = writeln!(io::stderr(), "second-reality: {error}");
             ExitCode::FAILURE
         }
     }

@@ -141,6 +141,106 @@ def glyphs(w, h, px):
     return struct.pack("<H", len(order)) + bytes(out), x
 
 
+def rows_packed(d):
+    """The picture format of READP.C: every line packed by itself."""
+    _, w, h, colours, at = struct.unpack("<5H", d[:10])
+    out, p = bytearray(), at * 16
+    for _ in range(h):
+        end = p + 2 + struct.unpack("<H", d[p : p + 2])[0]
+        line, p = bytearray(), p + 2
+        while p < end:
+            if d[p] & 128:
+                line += bytes([d[p + 1]]) * (d[p] & 127)
+                p += 2
+            else:
+                line.append(d[p])
+                p += 1
+        out += line.ljust(w, b"\0")[:w]
+    return w, h, d[16 : 16 + colours * 3].ljust(768, b"\0"), bytes(out)
+
+
+def unpacked(path):
+    """The content of a program packed with PKLITE 1.14, large model. Some
+    pictures and texts of the credits exist only there: the ones beside the
+    source are older, with a placeholder among them."""
+    f = path.read_bytes()
+    s = f[struct.unpack("<H", f[8:10])[0] * 16 :]
+    tables = s.index(bytes((4, 0, 5, 6, 7)))
+    lengths, distances = [s[tables + n :] for n in (0, 0xB, 0x16)], s[tables + 0x26 :]
+    code = s.index(bytes((0xFD, 0x8C, 0xDB, 0x53, 0x83, 0xC3)))
+    at = s[code + 6] * 16 - 0x100
+    bits, left, at = struct.unpack("<H", s[at : at + 2])[0], 16, at + 2
+
+    def bit(value=0):
+        nonlocal bits, left, at
+        value, bits, left = value * 2 + (bits & 1), bits >> 1, left - 1
+        if left == 0:
+            bits, left, at = struct.unpack("<H", s[at : at + 2])[0], 16, at + 2
+        return value
+
+    def byte():
+        nonlocal at
+        at += 1
+        return s[at - 1]
+
+    out = bytearray()
+    while True:
+        if not bit():
+            out.append(byte())
+            continue
+        n = bit(bit())
+        if n < 2:
+            n = bit(n)
+            table = 0
+            if n:
+                n = bit(n)
+                n = bit(n) if n >= 5 else n
+                while n > 12 and table < 2:
+                    table += 1
+                    n = bit(n & 3)
+                    n = bit(n) if n >= 5 else n
+            n = lengths[table][n]
+            if n == 25:
+                more = byte()
+                if more == 255:
+                    return bytes(out)
+                if more == 254:
+                    continue
+                n += more
+        far = 0
+        if n != 2 and not bit():
+            far = bit(bit(bit()))
+            for limit in (2, 8, 0x17):
+                if far < limit:
+                    far = distances[far]
+                    break
+                far = bit(far)
+            else:
+                far &= 0xDF
+        far = far * 256 + byte()
+        for _ in range(n):
+            out.append(out[-far])
+
+
+def credits(d):
+    """The pictures of the credits, and their lines of text."""
+    head = struct.pack("<4H", 0xFCFC, 160, 100, 256)
+    places = [m.start() for m in re.finditer(re.escape(head), d)]
+    pictures = [d[p + 16 : p + 784 + 160 * 100] for p in places]
+    at = d.index(b"GRAPHICS - MARVEL\0")
+    cards, lines = [], []
+    while len(cards) < len(pictures):
+        end = d.index(b"\0", at)
+        line = d[at:end].decode()
+        at = end + 1
+        if line:
+            lines.append(line)
+        elif lines:
+            cards.append(lines)
+            lines = []
+    return b"".join(pictures), "\n\n".join("\n".join(card) for card in cards) + "\n"
+
+
 def main():
     src, dst = Path(sys.argv[1]), Path(sys.argv[2])
     # The program was built from these lists, whose text colours and letters
@@ -182,6 +282,19 @@ def main():
     picture(dst / "jelly.pic", *cut(*packed(src / "JPLOGO/ICEKNGDM.UP"), 70, 254))
     (dst / "music0.s3m").write_bytes(module((src / "MAIN/MUSIC0.S3M").read_bytes(), range(38, 45), 0x78))
     (dst / "music1.s3m").write_bytes(module((src / "MAIN/MUSIC1.S3M").read_bytes(), (), 0))
+    d = (src / "WATER/BKG.CLX").read_bytes()
+    picture(dst / "water.pic", 320, 200, d[10:778], d[778:])
+    d = (src / "WATER/MIEKKA.SCI").read_bytes()
+    picture(dst / "sword.pic", 400, 34, d[10:778], d[778 : 778 + 400 * 34])
+    (dst / "mirror.dat").write_bytes(b"".join((src / f"WATER/WAT{n}.DAT").read_bytes() for n in (1, 2, 3)))
+    waves = [struct.unpack("<32768h", (src / f"COMAN/W{n}DTA.BIN").read_bytes()) for n in (1, 2)]
+    (dst / "waves.dat").write_bytes(struct.pack("<65536b", *waves[0], *waves[1]))
+    picture(dst / "endlogo.pic", *rows_packed((src / "END/PIC.UH").read_bytes()))
+    pictures, lines = credits(unpacked(src / "MAIN/DATA/CRED.EXE"))
+    (dst / "credits.dat").write_bytes(pictures)
+    (dst / "credits.txt").write_text(lines, "utf-8")
+    text = (src / "MAIN/DATA/ENDSCROL.TXT").read_text("cp437").split("%")[0]
+    (dst / "endscroll.txt").write_text("".join(line.rstrip() + "\n" for line in text.split("\n")), "utf-8")
 
 
 main()

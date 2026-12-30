@@ -96,7 +96,7 @@ terminals, Windows Terminal). Everywhere else Mosaic uses quarter blocks, with
 steps in the slopes and nothing missing. `--font-test` shows a hill that is
 smooth if the font has them, and `--mosaic on` or `off` decides.
 
-## The parts that are in
+## The parts
 
 `t` turns through the techniques of a part, `i` tells in one line what is seen
 and why. The first technique is the one the demo runs with.
@@ -280,6 +280,56 @@ and why. The first technique is the one the demo runs with.
 - **80x24:** good. **Large:** very good.
 - **Others on t:** the four shades; Mosaic; blocks.
 
+### Vector balls
+
+- **In 1993:** 512 dots fall, dance and form shapes over a floor, with
+  shadows.
+- **Now:** every ball is a few Braille dots, light when near. The shadows are
+  dim shades `░` on the paper of the floor. The dance is worked out step by
+  step from the original's own random numbers and tables.
+- **Why:** the dot is the subject, as in the tunnel. A shadow must be another
+  material to be seen as one.
+- **Lost and gained:** shadows are as coarse as a cell, and the floor is a
+  little lighter than it was, or they would not show. The dance is complete.
+- **80x24:** good, a ball is one dot. **Large:** very good, balls get a body.
+- **Others on t:** a character for each ball, from `.` far away to `o` up
+  close; blocks, with the sharpest shadows.
+- One step of the dance for each picture of the PC's screen is a guess: the
+  original went as fast as the PC could, up to that.
+
+### Mirror balls
+
+- **In 1993:** a burning sword flies over water, and two glass balls mirror
+  it. We first took it for a text; the data shows a picture. Every pixel's ray
+  was traced beforehand, and those tables are used here.
+- **Now:** each material has its own characters by weight: waves are `- ~ =`,
+  glass is `c o 0`, fire is `^ * %` and steel is `| ! H #`.
+- **Why:** a mirror shows what it mirrors. The sword keeps its characters in
+  the balls, so its image there is known at once, even without colour.
+- **Lost and gained:** fine drawing on the sword is gone. Water, glass, fire
+  and steel can be told apart.
+- **80x24:** the upper ball's image is only a few cells. **Large:** very good.
+- **Others on t:** the sword and its images built of the word SWORD, the rest
+  only paper; Mosaic, the closest to the ray tracing; blocks.
+- The characters belong to the screen, so still water stands still.
+
+### Sine field
+
+- **In 1993:** a flight over a land of waves, drawn in columns.
+- **Now:** every row of the land is a line of `_ . - ' / \`: the first four are
+  one flat stroke at four heights. Near lines hide far ones, and crests are
+  lines too. The land's own colour lies under them as dim paper.
+- **Why:** waves are lines, and a line shows the form that even blue hides.
+- **Lost and gained:** darker than the filled land; hills and valleys are
+  clearer.
+- **80x24:** about ten lines, good. **Large:** very good.
+- **Others on t:** the land filled with characters by weight; Mosaic, the most
+  beautiful still; blocks.
+- Characters matched by their form gave slashes in flat places. Slope and
+  height, measured in the cell, gave clean strokes.
+- One step of the flight for two pictures of the PC's screen is a guess: the
+  original went as fast as the PC could. The land fills wide windows.
+
 ### Jumping picture
 
 - **In 1993:** a picture comes down, falls and bounces like jelly.
@@ -306,83 +356,77 @@ and why. The first technique is the one the demo runs with.
 - The bricks belong to the screen, not to the wall: they do not slide along
   with it. If they did, every character would change in every picture.
 
-### End card (ours, not in the original)
-
-- **Now:** as the titles. **80x24:** plain type.
-
-## The parts that are not in yet
-
-### Vector balls
-
-- **In 1993:** 512 dots fall, dance and form shapes, with shadows.
-- **Technique:** Braille for the dots, the shadows as dim shades `░` on the
-  floor.
-- **Why:** dots again; the shadow must be another material to be seen as one.
-- **Lost and gained:** dots have one size; the dance stays complete.
-- **80x24:** good. **Large:** very good.
-
-### Mirror balls
-
-- **In 1993:** a text mirrored in balls that hang over water.
-- **Technique:** the text runs as plain type, in the balls it is the same type
-  squeezed towards the rim, in the water it is dim and torn into `~`.
-- **Why:** the mirrored thing is text, so the mirror shows text.
-- **Lost and gained:** true reflections are gone; it can be read at any size.
-- **80x24:** one ball at a time. **Large:** all of them.
-
-### Sine field
-
-- **In 1993:** a landscape of waves, drawn in columns.
-- **Technique:** contour lines: every row of the land is one line of
-  `_ - ' / \ │`, near ones hide far ones.
-- **Why:** waves are lines, and a line of characters hides what is behind it
-  for free.
-- **Lost and gained:** the filled colour is gone, form takes over.
-- **80x24:** good. **Large:** very good.
-
 ### End logo
 
-- **In 1993:** the Future Crew logo.
-- **Technique:** Mosaic, then characters by form as it fades.
-- **Why:** a logo must be exact, as the title showed.
+- **In 1993:** the Future Crew logo, two rings, out of white and into black.
+- **Now:** Mosaic. As it fades, cell after cell turns into a character.
+- **Why:** a logo must be exact, as the title showed. In characters its name
+  cannot be read at 100x30.
 - **Lost and gained:** little either way.
 - **80x24:** readable. **Large:** nearly the original.
+- **Others on t:** characters by form and weight all the way; blocks.
 
 ### Credits
 
-- **In 1993:** small pictures, each with a name and a job.
-- **Technique:** AAlib portraits by form and weight beside plain type that is
-  typed out.
+- **In 1993:** 21 small pictures of the parts, each over the names of those who
+  made it. The pictures slide in from the right, the text comes from below.
+- **Now:** a portrait in characters by weight, and beside it the jobs and names
+  in plain type, typed out. A drawing on white paper is printed on it.
 - **Why:** that is a bow to the life stories in BB.
-- **Lost and gained:** the pictures get coarse; the names get clear.
-- **80x24:** pictures of 40 by 16 cells, coarse. **Large:** good.
+- **Lost and gained:** the pictures get coarse; the names get clear. The
+  portraits slide by whole cells and keep their characters.
+- **80x24:** pictures of 50 by 19 cells, coarse. **Large:** good.
+- **Others on t:** Mosaic pictures over the names, placed as in 1993. In
+  windows too narrow for both, the names are below as well.
+- By form as well as weight was tried first: in pictures this small every cell
+  has an edge, and faces turned into heaps of letters.
+- Pictures and names are those of the released program. The ones beside the
+  source are older, with a placeholder for a missing picture.
 
 ### End scroller
 
-- **In 1993:** a long text rolls up.
-- **Technique:** plain type, nothing else.
+- **In 1993:** thanks and greetings roll up for three minutes.
+- **Now:** plain type, two rows for a line, headings brighter.
 - **Why:** the terminal's own way to scroll, after all the tricks.
-- **Lost and gained:** the original's type is gone; reading is better.
+- **Lost and gained:** the original's type is gone, and it moves by rows, not
+  by pixels; reading is better.
 - **80x24:** perfect. **Large:** a narrow column in the middle.
+- **Others on t:** the name of the demo and of each greeter built of its own
+  letters, as in the titles.
+- The source moves the text every second picture, which takes over six minutes,
+  twice as long as the music. Every picture, it ends with the music, so
+  that is what we do.
 
 ### Hidden part
 
-- **In 1993:** stars and a text for those who find it.
-- **Technique:** Braille for faint stars, characters for the close ones, plain
-  type.
+- **In 1993:** stars and a text for those who find it. The sky is 64 pictures
+  in a ring, to which stars are only ever added; the lower half is the upper
+  one, later and upside down.
+- **Now:** the same ring in Braille, with `+` and `*` for the closest stars. The
+  words are plain type in a dark place among the stars, and come up from below
+  line by line.
 - **Why:** as in the titles, so that the end meets the beginning.
-- **Lost and gained:** nothing much.
+- **Lost and gained:** the stars no longer shine through the words, which can be
+  read for it. Small windows get fewer stars, so that the late sky does not
+  fill every dot.
 - **80x24:** good. **Large:** good.
+- **Others on t:** far fewer stars and a character for each.
+- It is hidden no more: it plays by itself after the scroller, with its own
+  music, before the end card.
+
+### End card (ours, not in the original)
+
+- **Now:** as the titles. **80x24:** plain type.
 
 ## The palette at a glance
 
 | Technique | Parts |
 | --- | --- |
-| Letters built of letters, plain type | Titles, End, Forest scroller, Mirror balls, End scroller, Credits |
+| Letters built of letters, plain type | Titles, End, Forest scroller, End scroller, Credits |
 | Characters drawn large | Lens, Rotozoomer |
 | Characters by weight | Lens, Explosion, the land in Titles and Ships, trees, Bars and troll, Credits |
 | Two layers, ink and paper | Glass bodies, Plasma, Circles |
-| Sets of characters as material | Plasma cube, City, Plasma, Forest scroller |
+| Sets of characters as material | Plasma cube, City, Plasma, Forest scroller, Mirror balls |
 | Braille | Dot tunnel, glass edges, Vector balls, Hidden part |
 | Line characters | Bars, Sine field |
 | Mosaic | title picture, edges of Ships and City, Jumping picture, End logo, Rotozoomer |

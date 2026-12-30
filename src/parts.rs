@@ -2,21 +2,28 @@
 //! in seconds, so the show can jump and pause; parts with a history of their
 //! own replay it when the time goes back.
 
+pub mod balls;
 pub mod bars;
 pub mod blast;
 pub mod circles;
 pub mod city;
+pub mod credits;
 pub mod cube;
 pub mod ending;
 pub mod forest;
 pub mod glenz;
 pub mod jelly;
 pub mod lens;
+pub mod logo;
+pub mod mirror;
 pub mod plasma;
+pub mod scroller;
 pub mod ships;
+pub mod stars;
 pub mod titles;
 pub mod tunnel;
 pub mod turning;
+pub mod waves;
 
 use crate::canvas::Canvas;
 use crate::text::Grid;

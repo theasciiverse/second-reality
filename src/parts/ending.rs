@@ -1,9 +1,8 @@
-//! Not in the original: the light of the last picture fades and a card names
-//! the demo.
+//! Not in the original: a card that names the demo.
 
 use super::titles::{Built, Night, type_lines};
 use super::{Kind, Look, Part};
-use crate::canvas::{BLACK, Canvas, WHITE};
+use crate::canvas::{BLACK, Canvas};
 use crate::font::{Font, Line};
 use crate::text::{self, Grid};
 
@@ -53,8 +52,7 @@ impl Ending {
 
 impl Part for Ending {
     fn draw(&mut self, time: f64, canvas: &mut Canvas) {
-        canvas.clear(WHITE);
-        canvas.fade(BLACK, (time / FADE) as f32);
+        canvas.clear(BLACK);
         let strength = ((time - FADE) / FADE)
             .min((LENGTH - time) / FADE)
             .clamp(0.0, 1.0) as f32;

@@ -111,7 +111,7 @@ def checks(program):
     check("left goes back", run.text().count("part Plasma at") == 3)
     run.key("\t")
     check("Tab opens the list", b"Glass bodies" in run.out)
-    run.key("\x1b[B\x1b[B\x1b[B\r")
+    run.key("\x1b[B" * 6 + "\r")
     check("the list starts a part", "part City" in run.text())
     for cols, rows in ((200, 60), (20, 8), (5, 2), (1, 1), (300, 100), (100, 30)):
         run.size(cols, rows, 0.7)
@@ -162,7 +162,7 @@ def checks(program):
         os.kill(run.pid, signal.SIGKILL)
         os.waitpid(run.pid, 0)
     # The end of the show, from the last part.
-    run = Run(program, [*quiet, "--part", "15"])
+    run = Run(program, [*quiet, "--part", "22"])
     run.read(9.8)
     check("the list opens at the end", "the show is over" in run.text() and b"Enter play" in run.out)
     run.key(" ", 0.5)
@@ -185,7 +185,8 @@ def measure(program, size, seconds):
     # The horizon comes in after 40 seconds, the second body after 19, the ball
     # after 7.
     waits = {"Titles": 42, "Glass bodies": 19, "Circles": 5, "Bars and troll": 5, "Forest scroller": 5,
-             "Lens": 8, "Jumping picture": 1, "City": 6}
+             "Lens": 8, "Vector balls": 9, "Mirror balls": 9, "Sine field": 9,
+             "Jumping picture": 1, "City": 9, "Hidden part": 9}
     for part, name in enumerate(names):
         run.key(str(part + 1) + "\r", 0.2)
         run.read(waits.get(name, 0))

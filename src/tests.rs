@@ -8,6 +8,7 @@ use crate::show::{Show, Tape, modules};
 use crate::text::{EMPTY, Grid};
 
 mod early;
+mod later;
 
 const SIZES: [(usize, usize); 7] = [
     (80, 24),
@@ -70,7 +71,7 @@ fn moments(show: &Show) -> [f64; MOMENTS.len()] {
 
 /// Characters every terminal font has, apart from the wedges and sextants.
 fn ordinary(glyph: char) -> bool {
-    matches!(glyph, ' '..='~' | '·' | '\u{2500}'..='\u{259f}' | '\u{2800}'..='\u{28ff}')
+    matches!(glyph, ' '..='~' | '·' | 'ä' | 'ö' | '\u{2500}'..='\u{259f}' | '\u{2800}'..='\u{28ff}')
 }
 
 fn wedge(glyph: char) -> bool {
@@ -244,12 +245,12 @@ fn a_picture_does_not_depend_on_what_was_shown_before() {
 #[test]
 fn parts_come_in_order_and_fill_the_show() {
     let show = Show::new();
-    assert_eq!(show.entries.len(), 15);
+    assert_eq!(show.entries.len(), 22);
     for (i, entry) in show.entries.iter().enumerate() {
         assert_eq!(show.current(entry.start), i);
         assert_eq!(show.current(entry.start + 1.0), i);
     }
-    assert!((show.length - 448.81).abs() < 0.1, "{}", show.length);
+    assert!((show.length - 918.16).abs() < 0.1, "{}", show.length);
     for pair in show.stretches.windows(2) {
         assert!((pair[0].end - pair[1].start).abs() < 1e-9);
     }

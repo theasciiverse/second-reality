@@ -5,22 +5,29 @@ use std::sync::OnceLock;
 use crate::canvas::Canvas;
 use crate::cells;
 use crate::mosaic;
+use crate::parts::balls::Balls;
 use crate::parts::bars::Bar;
 use crate::parts::blast::Blast;
 use crate::parts::circles::Circles;
 use crate::parts::city::City;
+use crate::parts::credits::Credits;
 use crate::parts::cube::Cube;
 use crate::parts::ending::Ending;
 use crate::parts::forest::Forest;
 use crate::parts::glenz::Glenz;
 use crate::parts::jelly::Jelly;
 use crate::parts::lens::Lens;
+use crate::parts::logo::Logo;
+use crate::parts::mirror::Mirror;
 use crate::parts::plasma::Plasma;
+use crate::parts::scroller::Scroller;
 use crate::parts::ships::Ships;
+use crate::parts::stars::Stars;
 use crate::parts::titles::Titles;
 use crate::parts::tunnel::Tunnel;
 use crate::parts::turning::Turning;
-use crate::parts::{FRAMES, Kind, Part, blast, ending, tunnel};
+use crate::parts::waves::Waves;
+use crate::parts::{FRAMES, Kind, Part, blast, ending, logo as emblem, mirror as glass, tunnel};
 use crate::s3m::{Module, Player, Position, RATE, Score};
 use crate::text::Grid;
 
@@ -38,10 +45,11 @@ pub fn modules() -> &'static [Module; 2] {
 
 /// Music as the original starts it: a module, and the place in its order list.
 /// Between two of these it is cut; within one it plays on through the parts.
-const TUNES: [(usize, usize); 3] = [OPENING, DANCE, TOWN];
+const TUNES: [(usize, usize); 4] = [OPENING, DANCE, TOWN, HIDDEN];
 const OPENING: (usize, usize) = (0, 0);
 const DANCE: (usize, usize) = (1, 0);
 const TOWN: (usize, usize) = (0, 18);
+const HIDDEN: (usize, usize) = (0, 70);
 
 /// Parts of one tune that follow each other within this many seconds share
 /// its music without a cut; the part before stays on screen until then.
@@ -78,7 +86,7 @@ type Place = (&'static str, (usize, usize), f64, f64, Box<dyn Part>);
 impl Show {
     pub fn new() -> Self {
         let scores = TUNES.map(|(module, order)| Score::new(&modules()[module], order));
-        let [opening, dance, town] = &scores;
+        let [opening, dance, town, _] = &scores;
 
         let bang = opening.time_of(13, 0);
         // The second module's first mark is after order 2; the title closes
@@ -100,8 +108,18 @@ impl Show {
         // let go four rows after the last mark.
         let jelly = dance.time_of(96, 64 - 7);
         let release = dance.time_of(98, 4) - jelly;
+        // Every part leaves when its music says that the next mark comes.
+        let balls = dance.time_of(75, 64 - 4);
+        let mirror = dance.time_of(86, 64 - 3);
+        let waves = dance.time_of(91, 64 - 11) + glass::FADE_OUT / FRAMES;
         let city = City::new(town);
-        let ending = city.length();
+        let logo = city.length();
+        let credits = town.time_of(28, 0) + emblem::FADE_OUT;
+        let people = Credits::new();
+        let scroller = credits + people.length();
+        let text = Scroller::new();
+        let over = scroller + text.length();
+        let ending = Stars::length();
 
         // The end of a part matters only where the next one does not follow.
         let parts: Vec<Place> = vec![
@@ -176,12 +194,21 @@ impl Show {
                 cube,
                 Box::new(Plasma::new(dance, plasma)),
             ),
+            ("Plasma cube", DANCE, cube, balls, Box::new(Cube::new())),
+            ("Vector balls", DANCE, balls, mirror, Box::new(Balls::new())),
             (
-                "Plasma cube",
+                "Mirror balls",
                 DANCE,
-                cube,
-                dance.time_of(75, 64 - 4),
-                Box::new(Cube::new()),
+                mirror,
+                waves,
+                Box::new(Mirror::new(dance, mirror)),
+            ),
+            (
+                "Sine field",
+                DANCE,
+                waves,
+                jelly,
+                Box::new(Waves::new(dance, waves)),
             ),
             (
                 "Jumping picture",
@@ -190,10 +217,20 @@ impl Show {
                 jelly + Jelly::length(release),
                 Box::new(Jelly::new(release)),
             ),
-            ("City", TOWN, 0.0, ending, Box::new(city)),
+            ("City", TOWN, 0.0, logo, Box::new(city)),
+            (
+                "End logo",
+                TOWN,
+                logo,
+                credits,
+                Box::new(Logo::new(town, logo)),
+            ),
+            ("Credits", TOWN, credits, scroller, Box::new(people)),
+            ("End scroller", TOWN, scroller, over, Box::new(text)),
+            ("Hidden part", HIDDEN, 0.0, ending, Box::new(Stars::new())),
             (
                 "End",
-                TOWN,
+                HIDDEN,
                 ending,
                 ending + ending::LENGTH,
                 Box::new(Ending::new()),
