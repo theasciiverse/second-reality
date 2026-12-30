@@ -261,6 +261,7 @@ impl Picture {
 }
 
 /// A picture in full colour.
+#[derive(Clone)]
 pub struct Image {
     pub w: usize,
     pub h: usize,

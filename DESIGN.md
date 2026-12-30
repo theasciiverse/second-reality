@@ -105,17 +105,21 @@ and why. The first technique is the one the demo runs with.
 
 - **In 1993:** quiet. Names come and go, a moonlit land slides by.
 - **Now:** every big name is built of its own letters, a P of P's. The land is
-  characters by weight, every star a character placed high or low in its cell.
+  Mosaic, every star a character placed high or low in its cell.
 - **Why:** this part is letters, and letters are what a terminal has.
 - **Lost and gained:** the soft edges of the original type are gone. The part
-  now says from the first minute what this demo is made of. The land gets the
-  grain of a woodcut.
+  now says from the first minute what this demo is made of.
 - **80x24:** letters need six rows to be read. Wide names do not get them here
   and stand in plain type. **Large:** the names become solid and very clear.
 - **Others on t:** plain type only, the most beautiful at any size and the more
   modest; blocks.
-- The land scrolls by whole cells, as text scrolls. By smaller steps its
-  characters would boil.
+- The land was characters by weight at first. The picture is dark and soft, and
+  the characters were louder than its hills: it looked like noise. Mosaic
+  follows the slopes. The picture's grain is taken out, and its light and
+  shadow are set further apart, or the terminal would lose them. Without colour
+  the land is still characters.
+- The land scrolls by whole cells, as text scrolls, so its slopes keep their
+  form.
 
 ### Ships
 
@@ -424,9 +428,9 @@ and why. The first technique is the one the demo runs with.
 | --- | --- |
 | Letters built of letters, plain type | Titles, End, Forest scroller, End scroller, Credits |
 | Characters drawn large | Lens, Rotozoomer |
-| Characters by weight | Lens, Explosion, the land in Titles and Ships, trees, Bars and troll, Credits |
+| Characters by weight | Lens, Explosion, trees, Bars and troll, Credits |
 | Two layers, ink and paper | Glass bodies, Plasma, Circles |
 | Sets of characters as material | Plasma cube, City, Plasma, Forest scroller, Mirror balls |
 | Braille | Dot tunnel, glass edges, Vector balls, Hidden part |
 | Line characters | Bars, Sine field |
-| Mosaic | title picture, edges of Ships and City, Jumping picture, End logo, Rotozoomer |
+| Mosaic | title picture, the land in Titles and Ships, edges of Ships and City, Jumping picture, End logo, Rotozoomer |

@@ -103,6 +103,10 @@ impl Part for Ships {
                     grid.set(col, row, cell);
                     continue;
                 }
+                if part <= 0.0 && canvas.kind == Kind::First {
+                    self.night.land(grid, &window, col, row);
+                    continue;
+                }
                 let style = if part > 0.0 { &style } else { &night };
                 text::picture_cell(grid, &window, col, row, style);
             }

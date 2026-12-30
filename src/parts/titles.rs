@@ -5,9 +5,10 @@ use super::{FRAMES, Kind, Look, Part};
 use crate::canvas::{BLACK, Canvas, Image, Picture, Rgb, WHITE, blend};
 use crate::font::{Font, Line};
 use crate::glyphs::Set;
+use crate::mosaic;
 use crate::s3m::Score;
 use crate::scene::{BOTTOM, TOP};
-use crate::text::{self, Edges, Grid, Style};
+use crate::text::{self, Edges, Grid, Style, Window};
 
 const FADE: f64 = 64.0 / FRAMES;
 const CARD: f64 = 300.0 / FRAMES;
@@ -233,14 +234,30 @@ impl Night {
             edges: Edges::Tones,
             paper: [0.45, 1.0],
             print: 2.0,
-            full: 0.33,
+            full: 0.5,
             dither: 0.8,
             edge: 1.0,
         }
     }
 
+    /// One cell of the land: Mosaic, for it is soft light on slopes, and
+    /// characters are louder than that. Without colours they have to do.
+    pub fn land(&self, grid: &mut Grid, window: &Window, col: usize, row: usize) {
+        if grid.plain() {
+            text::picture_cell(grid, window, col, row, &self.style());
+        } else {
+            let cell = mosaic::cell(grid, window, col, row);
+            grid.set(col, row, cell);
+        }
+    }
+
     pub fn draw(&self, grid: &mut Grid, canvas: &Canvas) {
-        text::picture(grid, canvas, &self.style());
+        let window = Window::new(canvas);
+        for row in 0..grid.rows {
+            for col in 0..grid.cols {
+                self.land(grid, &window, col, row);
+            }
+        }
         text::stars(grid, canvas);
     }
 
@@ -310,6 +327,8 @@ pub enum Built {
 /// the original and would vanish between the blocks.
 pub struct Horizon {
     land: Image,
+    /// The land with its light and shadow brought out, for the terminal.
+    clear: Image,
     stars: Vec<(f32, f32, Rgb)>,
 }
 
@@ -317,6 +336,53 @@ pub struct Horizon {
 /// brighter than the sky.
 const SKY: usize = 100;
 const STAR: i32 = 24;
+
+/// Land is brighter than this, and begins below this line.
+const GROUND: f32 = 0.045;
+const HIGHEST: usize = 20;
+
+/// The picture is dark and its shades lie close together. The land loses its
+/// grain, every place in it is moved away from the light around it, and all of
+/// it is lifted. The sky stays as it is.
+fn bring_out(land: &Image) -> Image {
+    const AROUND: usize = 14;
+    const APART: f32 = 1.2;
+    const LIFT: f32 = 1.55;
+    let (wide, high) = (land.w, land.px.len() / land.w);
+    let light: Vec<f32> = land.px.iter().map(|px| text::brightness(*px)).collect();
+    let ridge: Vec<usize> = (0..wide)
+        .map(|x| {
+            // A few lines of land in a row, so that no star counts.
+            (HIGHEST..high - 6)
+                .find(|y| (0..6).all(|down| light[(y + down) * wide + x] > GROUND))
+                .unwrap_or(high)
+        })
+        .collect();
+    let mean = |x: usize, y: usize, across: usize, down: usize| {
+        let (mut sum, mut count) = ([0.0f32; 3], 0.0f32);
+        let from = x.saturating_sub(across);
+        for (x, top) in (from..(x + across + 1).min(wide)).zip(&ridge[from..]) {
+            for y in y.saturating_sub(down).max(*top)..(y + down + 1).min(high) {
+                for (sum, value) in sum.iter_mut().zip(land.px[y * wide + x]) {
+                    *sum += f32::from(value);
+                }
+                count += 1.0;
+            }
+        }
+        sum.map(|sum| sum / count.max(1.0))
+    };
+    let mut out = land.clone();
+    for (x, top) in ridge.iter().enumerate() {
+        for y in *top..high {
+            let (here, around) = (mean(x, y, 2, 1), mean(x, y, AROUND, AROUND / 3));
+            out.px[y * wide + x] = std::array::from_fn(|i| {
+                let value = here[i] + (here[i] - around[i]) * APART;
+                (value * LIFT).clamp(here[i] * 0.4, 255.0) as u8
+            });
+        }
+    }
+    out
+}
 
 impl Horizon {
     pub fn new(picture: &Picture) -> Self {
@@ -333,15 +399,21 @@ impl Horizon {
                 }
             }
         }
-        Self { land, stars }
+        let clear = bring_out(&land);
+        Self { land, clear, stars }
     }
 
     /// Shows 320 columns from column `x0`.
     pub fn draw(&self, canvas: &mut Canvas, x0: f32) {
         let view = canvas.view(TOP, BOTTOM);
+        let land = if canvas.kind == Kind::Blocks {
+            &self.land
+        } else {
+            &self.clear
+        };
         canvas.paint(view, |[u, v]| {
             let inside = (0.0..320.0).contains(&u) && (TOP..BOTTOM).contains(&v);
-            inside.then(|| self.land.sample(x0 + u, v - TOP))
+            inside.then(|| land.sample(x0 + u, v - TOP))
         });
         self.draw_stars(canvas, x0, 255);
     }
