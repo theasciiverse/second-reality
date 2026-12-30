@@ -6,7 +6,7 @@ or --mute together with a sound setup that cannot open a device.
 try.py check <program>
 try.py measure <program> <cols>x<rows> [seconds]   CPU and output of every part
 """
-import fcntl, os, pty, re, select, signal, struct, sys, tempfile, termios, time
+import fcntl, os, pty, re, select, signal, struct, subprocess, sys, tempfile, termios, time
 
 
 class Run:
@@ -90,8 +90,15 @@ def checks(program):
     run = Run(program, quiet)
     run.read(1.5)
     check("hint is shown", b"Tab list" in run.out)
-    run.key("6", 1.0)
-    check("a digit starts a part", "part Plasma" in run.text())
+    run.key("7", 1.0)
+    check("a digit starts a part", "part Bars and troll" in run.text())
+    run.key("1", 0.2)
+    check("a digit that another may follow waits", "part Titles at 0.000" in run.text() and b"1_ Titles" in run.out)
+    run.key("1", 1.0)
+    check("two digits start a part", "part Plasma" in run.text())
+    run.key("2", 1.2)
+    check("one digit alone starts its part a little later", "part Ships" in run.text())
+    run.key("11", 1.0)
     check("full colours", b"8;2;" in run.out)
     run.key(" ", 0.5)
     check("a pause sends nothing", run.read(0.6) == 0)
@@ -101,10 +108,10 @@ def checks(program):
     run.key("\x1b[C")
     check("right goes to the next part", "part Plasma cube" in run.text())
     run.key("\x1b[D")
-    check("left goes back", run.text().count("part Plasma at") == 2)
+    check("left goes back", run.text().count("part Plasma at") == 3)
     run.key("\t")
     check("Tab opens the list", b"Glass bodies" in run.out)
-    run.key("\x1b[B\x1b[B\r")
+    run.key("\x1b[B\x1b[B\x1b[B\r")
     check("the list starts a part", "part City" in run.text())
     for cols, rows in ((200, 60), (20, 8), (5, 2), (1, 1), (300, 100), (100, 30)):
         run.size(cols, rows, 0.7)
@@ -133,11 +140,11 @@ def checks(program):
     run.key("\x03", 0)
     left_well("Ctrl-C", run, run.end())
     run = Run(program, quiet, env={"COLORTERM": ""})
-    run.key("6", 1)
+    run.key("7", 1)
     check("256 colours", b"8;5;" in run.out and b"8;2;" not in run.out)
     run.key("q", 0)
     run.end()
-    run = Run(program, [*quiet, "--colours", "none", "--part", "8"])
+    run = Run(program, [*quiet, "--colours", "none", "--part", "14"])
     run.read(8)
     check("no colour", b"8;5;" not in run.out and b"8;2;" not in run.out and len(run.out) > 5000)
     run.key("q", 0)
@@ -155,7 +162,7 @@ def checks(program):
         os.kill(run.pid, signal.SIGKILL)
         os.waitpid(run.pid, 0)
     # The end of the show, from the last part.
-    run = Run(program, [*quiet, "--part", "9"])
+    run = Run(program, [*quiet, "--part", "15"])
     run.read(9.8)
     check("the list opens at the end", "the show is over" in run.text() and b"Enter play" in run.out)
     run.key(" ", 0.5)
@@ -173,18 +180,18 @@ def checks(program):
 def measure(program, size, seconds):
     cols, rows = map(int, size.split("x"))
     run = Run(program, ["--no-sound"], cols, rows)
-    names = "Titles Ships Explosion Glass Tunnel Plasma Cube City End".split()
+    lines = subprocess.run([program, "--list"], capture_output=True, text=True, check=True).stdout
+    names = [line.split(None, 2)[2] for line in lines.splitlines()[:-1]]
+    # The horizon comes in after 40 seconds, the second body after 19, the ball
+    # after 7.
+    waits = {"Titles": 42, "Glass bodies": 19, "Circles": 5, "Bars and troll": 5, "Forest scroller": 5,
+             "Lens": 8, "Jumping picture": 1, "City": 6}
     for part, name in enumerate(names):
-        run.key(str(part + 1), 0.2)
-        if part == 0:
-            run.read(42)  # the horizon comes in after 40 seconds
-        elif part == 3:
-            run.read(19)  # both bodies
-        elif part == 7:
-            run.read(6)
+        run.key(str(part + 1) + "\r", 0.2)
+        run.read(waits.get(name, 0))
         cpu, clock, sent = run.cpu(), time.time(), run.read(seconds)
         passed = time.time() - clock
-        print(f"{size} {name:10} {100 * (run.cpu() - cpu) / passed:5.1f} % CPU {sent / passed / 1000:7.0f} kB/s")
+        print(f"{size} {name:15} {100 * (run.cpu() - cpu) / passed:5.1f} % CPU {sent / passed / 1000:7.0f} kB/s")
     rates = re.findall(r"([\d.]+) pictures and", run.text())
     print(f"{size} least pictures per second", min(map(float, rates)))
     run.key("q", 0)

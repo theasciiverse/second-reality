@@ -3,9 +3,11 @@ use crate::cells::{Colours, Label, Painter};
 use crate::glyphs::{FIELDS, HIGH, WIDE};
 use crate::mosaic;
 use crate::parts::Kind;
-use crate::s3m::{RATE, Score};
+use crate::s3m::{Player, RATE, Score};
 use crate::show::{Show, Tape, modules};
 use crate::text::{EMPTY, Grid};
+
+mod early;
 
 const SIZES: [(usize, usize); 7] = [
     (80, 24),
@@ -20,9 +22,51 @@ const SIZES: [(usize, usize); 7] = [
 const KINDS: [Kind; 4] = [Kind::First, Kind::Second, Kind::Mosaic, Kind::Blocks];
 
 /// One moment inside every part, some parts more than once.
-const MOMENTS: [f64; 14] = [
-    17.0, 55.0, 98.0, 105.6, 112.0, 123.5, 140.0, 162.0, 175.0, 190.0, 225.0, 250.0, 286.0, 294.0,
+const MOMENTS: [(&str, f64); 33] = [
+    ("Titles", 17.0),
+    ("Titles", 55.0),
+    ("Ships", 4.1),
+    ("Explosion", 1.6),
+    ("Explosion", 8.0),
+    ("Glass bodies", 8.1),
+    ("Glass bodies", 24.6),
+    ("Dot tunnel", 9.5),
+    ("Circles", 1.5),
+    ("Circles", 6.0),
+    ("Circles", 14.0),
+    ("Bars and troll", 0.1),
+    ("Bars and troll", 6.0),
+    ("Bars and troll", 16.0),
+    ("Bars and troll", 26.0),
+    ("Bars and troll", 31.0),
+    ("Bars and troll", 34.0),
+    ("Bars and troll", 38.0),
+    ("Forest scroller", 0.6),
+    ("Forest scroller", 8.0),
+    ("Forest scroller", 28.5),
+    ("Lens", 0.5),
+    ("Lens", 9.0),
+    ("Rotozoomer", 3.0),
+    ("Rotozoomer", 12.0),
+    ("Rotozoomer", 28.0),
+    ("Plasma", 7.3),
+    ("Plasma", 22.3),
+    ("Plasma cube", 19.6),
+    ("Jumping picture", 0.8),
+    ("Jumping picture", 2.2),
+    ("City", 16.1),
+    ("End", 4.4),
 ];
+
+/// Seconds in the show of `after` seconds into a part.
+fn moment(show: &Show, (name, after): (&str, f64)) -> f64 {
+    let entry = show.entries.iter().find(|entry| entry.name == name);
+    entry.expect(name).start + after
+}
+
+fn moments(show: &Show) -> [f64; MOMENTS.len()] {
+    MOMENTS.map(|at| moment(show, at))
+}
 
 /// Characters every terminal font has, apart from the wedges and sextants.
 fn ordinary(glyph: char) -> bool {
@@ -66,7 +110,7 @@ fn a_picture_that_stands_still_sends_nothing() {
     for kind in KINDS {
         show.set_looks(kind);
         for colours in [Colours::True, Colours::Palette, Colours::None] {
-            for time in MOMENTS {
+            for time in moments(&show) {
                 let mut canvas = Canvas::new(100, 30);
                 let mut grid = Grid::new(100, 30, colours, true);
                 let mut painter = Painter::new();
@@ -87,7 +131,17 @@ fn slight_noise_does_not_change_the_characters() {
     // Tones near a border between two characters keep the one they have. A dot
     // that comes out of black is still as good as black and does not count.
     let mut show = Show::new();
-    for time in [98.0, 105.6, 140.0, 274.0] {
+    let times = [
+        ("Ships", 4.1),
+        ("Explosion", 1.6),
+        ("Glass bodies", 24.6),
+        ("Bars and troll", 34.0),
+        ("Lens", 9.0),
+        ("Rotozoomer", 12.0),
+        ("City", 40.1),
+    ]
+    .map(|at| moment(&show, at));
+    for time in times {
         let mut canvas = Canvas::new(100, 30);
         let mut grid = Grid::new(100, 30, Colours::True, true);
         show.picture(time, &mut canvas, &mut grid);
@@ -160,7 +214,7 @@ fn without_colour_no_colour_is_sent() {
     let mut show = Show::new();
     for kind in [Kind::First, Kind::Second] {
         show.set_looks(kind);
-        for time in MOMENTS {
+        for time in moments(&show) {
             let mut canvas = Canvas::new(80, 24);
             let mut grid = Grid::new(80, 24, Colours::None, false);
             show.picture(time, &mut canvas, &mut grid);
@@ -175,9 +229,7 @@ fn a_picture_does_not_depend_on_what_was_shown_before() {
     let mut canvas = Canvas::new(60, 20);
     let mut straight = Show::new();
     let mut jumping = Show::new();
-    for time in [
-        55.0, 98.0, 106.0, 128.0, 140.0, 148.0, 160.0, 184.0, 215.0, 250.0, 286.0,
-    ] {
+    for time in moments(&jumping) {
         jumping.draw(time + 3.0, &mut canvas);
         jumping.draw(time, &mut canvas);
         let after_jump = canvas.px.clone();
@@ -192,15 +244,60 @@ fn a_picture_does_not_depend_on_what_was_shown_before() {
 #[test]
 fn parts_come_in_order_and_fill_the_show() {
     let show = Show::new();
-    assert_eq!(show.entries.len(), 9);
+    assert_eq!(show.entries.len(), 15);
     for (i, entry) in show.entries.iter().enumerate() {
         assert_eq!(show.current(entry.start), i);
         assert_eq!(show.current(entry.start + 1.0), i);
     }
-    assert!((show.length - 298.59).abs() < 0.1, "{}", show.length);
+    assert!((show.length - 448.81).abs() < 0.1, "{}", show.length);
     for pair in show.stretches.windows(2) {
         assert!((pair[0].end - pair[1].start).abs() < 1e-9);
     }
+}
+
+#[test]
+fn music_runs_through_where_the_original_lets_it() {
+    let show = Show::new();
+    let start = |name| moment(&show, (name, 0.0));
+    // From the title on until the cube has gone there is one stretch, and the
+    // place in the music is that of the original.
+    let same = |time: f64| show.stretches.iter().position(|s| time < s.end);
+    assert_eq!(
+        same(start("Glass bodies")),
+        same(start("Plasma cube") + 28.0)
+    );
+    for (name, order, row) in [
+        ("Circles", 18, 60),
+        ("Bars and troll", 24, 63),
+        ("Forest scroller", 42, 1),
+        ("Plasma", 62, 0),
+        ("Plasma cube", 68, 13),
+        ("Jumping picture", 96, 57),
+        ("City", 18, 0),
+    ] {
+        let (_, place) = show.position(start(name) + 0.001);
+        assert_eq!((place.order, place.row), (order, row), "{name}");
+    }
+}
+
+#[test]
+fn skipping_leads_to_the_same_music_as_playing() {
+    let mut played = Player::new(&modules()[1], 0);
+    let mut skipped = Player::new(&modules()[1], 0);
+    let mut block = vec![0.0f32; 2 * RATE as usize];
+    for _ in 0..5 {
+        played.render(&mut block);
+    }
+    skipped.skip(4.5);
+    skipped.render(&mut block[..RATE as usize]);
+    let mut other = block.clone();
+    played.render(&mut block);
+    skipped.render(&mut other);
+    let most = block
+        .iter()
+        .zip(&other)
+        .fold(0.0f32, |most, (a, b)| most.max((a - b).abs()));
+    assert!(most < 0.02, "they differ by {most}");
 }
 
 #[test]
@@ -288,9 +385,10 @@ fn painter_sends_only_what_changed() {
 #[test]
 fn palette_mode_sends_no_full_colours() {
     let mut show = Show::new();
+    let time = moment(&show, ("Plasma", 22.3));
     let mut canvas = Canvas::new(40, 12);
     let mut grid = Grid::new(40, 12, Colours::Palette, false);
-    show.picture(190.0, &mut canvas, &mut grid);
+    show.picture(time, &mut canvas, &mut grid);
     let text = String::from_utf8(Painter::new().encode(&grid, &[]).to_vec()).unwrap();
     assert!(text.contains("48;5;") && !text.contains("8;2;"));
 }
@@ -300,19 +398,9 @@ fn palette_mode_sends_no_full_colours() {
 fn time_pictures() {
     let mut show = Show::new();
     for (cols, rows) in [(80, 24), (100, 30), (200, 60)] {
-        for (name, time) in [
-            ("titles", 55.0),
-            ("ships", 98.0),
-            ("film", 105.6),
-            ("logo", 112.0),
-            ("glass", 140.0),
-            ("dots", 162.0),
-            ("plasma", 190.0),
-            ("cube", 225.0),
-            ("city", 274.0),
-            ("end", 294.0),
-        ] {
-            let mut line = format!("{cols}x{rows} {name:7}");
+        for at in MOMENTS {
+            let (name, time) = (at.0, moment(&show, at));
+            let mut line = format!("{cols}x{rows} {name:15}");
             for kind in KINDS {
                 show.set_looks(kind);
                 let mut canvas = Canvas::new(cols, rows);
