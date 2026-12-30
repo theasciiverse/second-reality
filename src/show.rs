@@ -366,7 +366,7 @@ pub struct Tape {
 const FADE: f64 = 0.03;
 const LAST_FADE: f64 = 4.0;
 /// Brings the loudest place of the music just under full scale.
-const GAIN: f32 = 0.36;
+const GAIN: f32 = 0.35;
 
 impl Tape {
     pub fn new(stretches: Vec<Stretch>) -> Self {
