@@ -13,6 +13,7 @@ use crate::parts::cube::Cube;
 use crate::parts::ending::Ending;
 use crate::parts::forest::Forest;
 use crate::parts::glenz::Glenz;
+use crate::parts::jelly::Jelly;
 use crate::parts::lens::Lens;
 use crate::parts::plasma::Plasma;
 use crate::parts::ships::Ships;
@@ -95,6 +96,10 @@ impl Show {
         let turning = ball + Lens::LENGTH / FRAMES;
         let plasma = dance.time_of(62, 0);
         let cube = dance.time_of(68, 13);
+        // The picture comes in when the waves of the part before end, and is
+        // let go four rows after the last mark.
+        let jelly = dance.time_of(96, 64 - 7);
+        let release = dance.time_of(98, 4) - jelly;
         let city = City::new(town);
         let ending = city.length();
 
@@ -177,6 +182,13 @@ impl Show {
                 cube,
                 dance.time_of(75, 64 - 4),
                 Box::new(Cube::new()),
+            ),
+            (
+                "Jumping picture",
+                DANCE,
+                jelly,
+                jelly + Jelly::length(release),
+                Box::new(Jelly::new(release)),
             ),
             ("City", TOWN, 0.0, ending, Box::new(city)),
             (

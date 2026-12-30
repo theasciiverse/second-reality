@@ -280,6 +280,17 @@ and why. The first technique is the one the demo runs with.
 - **80x24:** good. **Large:** very good.
 - **Others on t:** the four shades; Mosaic; blocks.
 
+### Jumping picture
+
+- **In 1993:** a picture comes down, falls and bounces like jelly.
+- **Now:** Mosaic. Wedges follow the bent edge.
+- **Why:** the joke is in the shape of the picture. Letters hide it, which the
+  other technique shows well.
+- **Lost and gained:** little either way.
+- **80x24:** good. **Large:** very good.
+- **Others on t:** characters by form and weight, the way of AAlib; blocks.
+  Without colour it is AAlib as well.
+
 ### City
 
 - **In 1993:** a flight between houses, flat surfaces, no textures.
@@ -327,14 +338,6 @@ and why. The first technique is the one the demo runs with.
 - **Why:** waves are lines, and a line of characters hides what is behind it
   for free.
 - **Lost and gained:** the filled colour is gone, form takes over.
-- **80x24:** good. **Large:** very good.
-
-### Jumping picture
-
-- **In 1993:** a picture falls and bounces like jelly.
-- **Technique:** Mosaic. Wedges follow the bent edge.
-- **Why:** the joke is in the shape of the picture. Letters would hide it.
-- **Lost and gained:** little either way.
 - **80x24:** good. **Large:** very good.
 
 ### End logo

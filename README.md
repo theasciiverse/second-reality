@@ -76,7 +76,7 @@ pictures show.
 | Vector balls | 37 s | 512 dots fall, dance and form shapes | Braille with blocks for shadows | medium | good |
 | Mirror balls | 30 s | A text mirrored in balls over water | Blocks | medium | needs a large window |
 | Sine field | 30 s | A landscape of waves | Blocks | medium | very good |
-| Jumping picture | 14 s | A picture bounces like jelly | Blocks | easy | good |
+| **Jumping picture** | 11 s | A picture bounces like jelly | not in it | in | very good |
 | **City** | 56 s | A ship flies through a city | Blocks | in | very good |
 | End logo | 8 s | The Future Crew logo | Blocks | easy | good |
 | Credits | 100 s | 21 small pictures with names | Blocks and plain text | medium | good |
