@@ -15,6 +15,7 @@ use crate::parts::glenz::Glenz;
 use crate::parts::logo::Logo;
 use crate::parts::mirror::Mirror;
 use crate::parts::plasma::Plasma;
+use crate::parts::scroller::Scroller;
 use crate::parts::ships::Ships;
 use crate::parts::titles::Titles;
 use crate::parts::tunnel::Tunnel;
@@ -84,7 +85,9 @@ impl Show {
         let logo = city.length();
         let credits = town.time_of(28, 0) + emblem::FADE_OUT;
         let people = Credits::new();
-        let ending = credits + people.length();
+        let scroller = credits + people.length();
+        let text = Scroller::new();
+        let ending = scroller + text.length();
 
         let starts: [(usize, usize, f64); 4] = [
             (0, 0, bang + blast::LENGTH),
@@ -132,6 +135,7 @@ impl Show {
             ("City", 3, 0.0, Box::new(city)),
             ("End logo", 3, logo, Box::new(Logo::new(&town, logo))),
             ("Credits", 3, credits, Box::new(people)),
+            ("End scroller", 3, scroller, Box::new(text)),
             ("End", 3, ending, Box::new(Ending::new())),
         ];
         Self {

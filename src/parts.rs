@@ -12,6 +12,7 @@ pub mod glenz;
 pub mod logo;
 pub mod mirror;
 pub mod plasma;
+pub mod scroller;
 pub mod ships;
 pub mod titles;
 pub mod tunnel;

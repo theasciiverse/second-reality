@@ -8,12 +8,13 @@ use crate::parts::Kind;
 use crate::show::Show;
 use crate::text::Grid;
 
-const MOMENTS: [(&str, &[f64]); 5] = [
+const MOMENTS: [(&str, &[f64]); 6] = [
     ("Vector balls", &[1.0, 7.0, 22.0, 31.0, 36.0]),
     ("Mirror balls", &[3.5, 8.0, 16.0, 22.0, 28.5]),
     ("Sine field", &[2.0, 14.0, 20.0, 27.0]),
     ("End logo", &[0.2, 1.2, 5.0, 9.6]),
     ("Credits", &[0.3, 3.0, 4.6, 18.0, 53.0, 108.0]),
+    ("End scroller", &[3.0, 40.0, 90.0, 165.0]),
 ];
 
 fn moments(show: &Show) -> Vec<(&'static str, f64)> {
@@ -111,7 +112,10 @@ fn names_and_texts_can_be_read() {
         let entry = show.entries.iter().find(|entry| entry.name == name);
         entry.unwrap().start
     };
-    for (part, time, words) in [("Credits", 3.0, "GRAPHICS - MARVEL")] {
+    for (part, time, words) in [
+        ("Credits", 3.0, "GRAPHICS - MARVEL"),
+        ("End scroller", 4.0, "This demo won the Assembly'93"),
+    ] {
         for (cols, rows) in [(80, 24), (100, 30), (160, 50)] {
             let mut canvas = Canvas::new(cols, rows);
             let mut grid = Grid::new(cols, rows, Colours::True, true);

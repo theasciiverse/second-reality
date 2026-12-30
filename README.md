@@ -76,7 +76,7 @@ an estimate, and for the parts that are in, what the pictures show.
 | **City** | 56 s | A ship flies through a city | Blocks | in | very good |
 | **End logo** | 10 s | The Future Crew logo | not in it; `t` shows it | in | very good |
 | **Credits** | 108 s | 21 small pictures with names | not in it | in | good, pictures coarse in small windows |
-| End scroller | 3 min | Greetings and thanks | Plain text | easy | good |
+| **End scroller** | 3 min | Greetings and thanks | not in it | in | very good |
 | Hidden part | open | Stars and a text | Braille and plain text | easy | good |
 
 What differs from the original: a title card with a company's logo is left out

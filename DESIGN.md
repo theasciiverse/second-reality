@@ -95,7 +95,7 @@ terminals, Windows Terminal). Everywhere else Mosaic uses quarter blocks, with
 steps in the slopes and nothing missing. `--font-test` shows a hill that is
 smooth if the font has them, and `--mosaic on` or `off` decides.
 
-## The fourteen parts that are in
+## The fifteen parts that are in
 
 `t` turns through the techniques of a part, `i` tells in one line what is seen
 and why. The first technique is the one the demo runs with.
@@ -286,11 +286,25 @@ and why. The first technique is the one the demo runs with.
 - Pictures and names are those of the released program. The ones beside the
   source are older, with a placeholder for a missing picture.
 
+### End scroller
+
+- **In 1993:** thanks and greetings roll up for three minutes.
+- **Now:** plain type, two rows for a line, headings brighter.
+- **Why:** the terminal's own way to scroll, after all the tricks.
+- **Lost and gained:** the original's type is gone, and it moves by rows, not
+  by pixels; reading is better.
+- **80x24:** perfect. **Large:** a narrow column in the middle.
+- **Others on t:** the name of the demo and of each greeter built of its own
+  letters, as in the titles.
+- The source moves the text every second picture, which takes over six minutes,
+  twice as long as the music. Every picture, it ends with the music, so
+  that is what we do.
+
 ### End card (ours, not in the original)
 
 - **Now:** as the titles. **80x24:** plain type.
 
-## The eight parts that are not in yet
+## The seven parts that are not in yet
 
 ### Circles
 
@@ -348,14 +362,6 @@ and why. The first technique is the one the demo runs with.
 - **Why:** the joke is in the shape of the picture. Letters would hide it.
 - **Lost and gained:** little either way.
 - **80x24:** good. **Large:** very good.
-
-### End scroller
-
-- **In 1993:** a long text rolls up.
-- **Technique:** plain type, nothing else.
-- **Why:** the terminal's own way to scroll, after all the tricks.
-- **Lost and gained:** the original's type is gone; reading is better.
-- **80x24:** perfect. **Large:** a narrow column in the middle.
 
 ### Hidden part
 
