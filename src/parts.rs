@@ -8,6 +8,7 @@ pub mod city;
 pub mod cube;
 pub mod ending;
 pub mod glenz;
+pub mod logo;
 pub mod mirror;
 pub mod plasma;
 pub mod ships;

@@ -74,7 +74,7 @@ an estimate, and for the parts that are in, what the pictures show.
 | **Sine field** | 29 s | A landscape of waves | not in it; `t` shows it | in | very good |
 | Jumping picture | 14 s | A picture bounces like jelly | Blocks | easy | good |
 | **City** | 56 s | A ship flies through a city | Blocks | in | very good |
-| End logo | 8 s | The Future Crew logo | Blocks | easy | good |
+| **End logo** | 10 s | The Future Crew logo | not in it; `t` shows it | in | very good |
 | Credits | 100 s | 21 small pictures with names | Blocks and plain text | medium | good |
 | End scroller | 3 min | Greetings and thanks | Plain text | easy | good |
 | Hidden part | open | Stars and a text | Braille and plain text | easy | good |

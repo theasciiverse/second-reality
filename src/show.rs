@@ -11,13 +11,14 @@ use crate::parts::city::City;
 use crate::parts::cube::Cube;
 use crate::parts::ending::Ending;
 use crate::parts::glenz::Glenz;
+use crate::parts::logo::Logo;
 use crate::parts::mirror::Mirror;
 use crate::parts::plasma::Plasma;
 use crate::parts::ships::Ships;
 use crate::parts::titles::Titles;
 use crate::parts::tunnel::Tunnel;
 use crate::parts::waves::Waves;
-use crate::parts::{FRAMES, Kind, Part, blast, ending, mirror as glass, tunnel};
+use crate::parts::{FRAMES, Kind, Part, blast, ending, logo as emblem, mirror as glass, tunnel};
 use crate::s3m::{Module, Player, Position, RATE, Score};
 use crate::text::Grid;
 
@@ -79,7 +80,8 @@ impl Show {
         let mirror = colours.time_of(86, 64 - 3);
         let waves = colours.time_of(91, 64 - 11) + glass::FADE_OUT / FRAMES;
         let city = City::new(&town);
-        let ending = city.length();
+        let logo = city.length();
+        let ending = town.time_of(28, 0) + emblem::FADE_OUT;
 
         let starts: [(usize, usize, f64); 4] = [
             (0, 0, bang + blast::LENGTH),
@@ -125,6 +127,7 @@ impl Show {
                 Box::new(Waves::new(&colours, waves)),
             ),
             ("City", 3, 0.0, Box::new(city)),
+            ("End logo", 3, logo, Box::new(Logo::new(&town, logo))),
             ("End", 3, ending, Box::new(Ending::new())),
         ];
         Self {

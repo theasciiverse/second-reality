@@ -95,7 +95,7 @@ terminals, Windows Terminal). Everywhere else Mosaic uses quarter blocks, with
 steps in the slopes and nothing missing. `--font-test` shows a hill that is
 smooth if the font has them, and `--mosaic on` or `off` decides.
 
-## The twelve parts that are in
+## The thirteen parts that are in
 
 `t` turns through the techniques of a part, `i` tells in one line what is seen
 and why. The first technique is the one the demo runs with.
@@ -259,11 +259,21 @@ and why. The first technique is the one the demo runs with.
 - The bricks belong to the screen, not to the wall: they do not slide along
   with it. If they did, every character would change in every picture.
 
+### End logo
+
+- **In 1993:** the Future Crew logo, two rings, out of white and into black.
+- **Now:** Mosaic. As it fades, cell after cell turns into a character.
+- **Why:** a logo must be exact, as the title showed. In characters its name
+  cannot be read at 100x30.
+- **Lost and gained:** little either way.
+- **80x24:** readable. **Large:** nearly the original.
+- **Others on t:** characters by form and weight all the way; blocks.
+
 ### End card (ours, not in the original)
 
 - **Now:** as the titles. **80x24:** plain type.
 
-## The ten parts that are not in yet
+## The nine parts that are not in yet
 
 ### Circles
 
@@ -321,14 +331,6 @@ and why. The first technique is the one the demo runs with.
 - **Why:** the joke is in the shape of the picture. Letters would hide it.
 - **Lost and gained:** little either way.
 - **80x24:** good. **Large:** very good.
-
-### End logo
-
-- **In 1993:** the Future Crew logo.
-- **Technique:** Mosaic, then characters by form as it fades.
-- **Why:** a logo must be exact, as the title showed.
-- **Lost and gained:** little either way.
-- **80x24:** readable. **Large:** nearly the original.
 
 ### Credits
 
