@@ -271,7 +271,8 @@ else:
     for what, keys, deaf in (("closed while it plays", b"", False), ("closed in a pause", b" ", False),
                                ("closed without a signal", b"", True),
                              ("closed in a pause without a signal", b" ", True)):
-        for moment in (1.0, 1.23, 1.51):
+        # The rare case is one of bad luck, so it gets more tries.
+        for moment in (1.0, 1.23, 1.51) if not deaf else [0.6 + 0.037 * n for n in range(12)]:
             pid, fd = start(deaf)
             assert look(fd, moment) > 1000, "it drew nothing"
             os.write(fd, keys)

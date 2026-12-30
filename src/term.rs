@@ -3,7 +3,9 @@
 use std::io::{self, Write};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+#[cfg(unix)]
+use std::time::Duration;
+use std::time::Instant;
 
 use crossterm::{cursor, event, execute, terminal};
 
@@ -49,36 +51,52 @@ pub fn wedges() -> bool {
         || std::env::var_os("WT_SESSION").is_some()
 }
 
+/// What `poll` says about the input after at most `wait` milliseconds: whether
+/// there is some, and whether the terminal is gone.
+#[cfg(unix)]
+fn look(wait: libc::c_int) -> io::Result<(bool, bool)> {
+    // macOS tells of a closed terminal only to those who ask for input.
+    let mut input = libc::pollfd {
+        fd: libc::STDIN_FILENO,
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    // SAFETY: one valid pollfd, and the count says so.
+    let ready = unsafe { libc::poll(&mut input, 1, wait) };
+    if ready < 0 {
+        let error = io::Error::last_os_error();
+        // A signal: a new size, or the end, which the caller looks for.
+        return if error.kind() == io::ErrorKind::Interrupted {
+            Ok((false, false))
+        } else {
+            Err(error)
+        };
+    }
+    let gone = input.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0;
+    Ok((input.revents & libc::POLLIN != 0, gone))
+}
+
 /// Waits for input until `end`; an error when the terminal is gone.
-/// Crossterm's own wait never comes back from a closed terminal.
+/// Crossterm's own wait never comes back from a closed terminal, so it is only
+/// asked after a look.
 pub fn wait(end: Instant) -> io::Result<bool> {
-    let left = end.saturating_duration_since(Instant::now());
     #[cfg(unix)]
     {
+        if look(0)?.1 {
+            return Err(io::Error::other("the terminal is gone"));
+        }
         if event::poll(Duration::ZERO)? {
             return Ok(true);
         }
-        let mut input = libc::pollfd {
-            fd: libc::STDIN_FILENO,
-            events: libc::POLLIN,
-            revents: 0,
-        };
+        let left = end.saturating_duration_since(Instant::now());
         let rounded = left + Duration::from_micros(999);
-        // SAFETY: one valid pollfd, and the count says so.
-        let ready = unsafe { libc::poll(&mut input, 1, rounded.as_millis() as libc::c_int) };
-        if ready < 0 {
-            let error = io::Error::last_os_error();
-            // A signal: a new size, or the end, which the caller looks for.
-            if error.kind() != io::ErrorKind::Interrupted {
-                return Err(error);
-            }
-        } else if input.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0 {
+        if look(rounded.as_millis() as libc::c_int)?.1 {
             return Err(io::Error::other("the terminal is gone"));
         }
         event::poll(Duration::ZERO)
     }
     #[cfg(not(unix))]
-    event::poll(left)
+    event::poll(end.saturating_duration_since(Instant::now()))
 }
 
 /// Ends the program when the terminal has gone and the show does not notice:
@@ -88,23 +106,14 @@ fn watch(stop: &AtomicBool) {
     // Time for the show to end by itself.
     let grace = Duration::from_millis(500);
     loop {
-        if stop.load(Ordering::Relaxed) {
-            // It cannot while it writes to a terminal that does not listen.
+        // While the show writes to a terminal that does not listen, it cannot.
+        let gone = look(200).is_ok_and(|(_, gone)| gone);
+        if gone || stop.load(Ordering::Relaxed) {
             std::thread::sleep(grace);
             std::process::exit(1);
         }
-        // Asks for no input, so it only wakes when the terminal goes.
-        let mut input = libc::pollfd {
-            fd: libc::STDIN_FILENO,
-            events: 0,
-            revents: 0,
-        };
-        // SAFETY: one valid pollfd, and the count says so.
-        let ready = unsafe { libc::poll(&mut input, 1, 200) };
-        if ready > 0 && input.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0 {
-            std::thread::sleep(grace);
-            std::process::exit(1);
-        }
+        // Input is for the show; look again a little later.
+        std::thread::sleep(Duration::from_millis(50));
     }
 }
 
