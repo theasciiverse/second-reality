@@ -289,6 +289,8 @@ fn write_pen(out: &mut String, colours: Colours, pen: Option<(Rgb, Rgb)>, fg: Rg
         }
         let reverse = if bg.iter().any(|v| *v > 20) { ";7" } else { "" };
         let weight = match brightness(fg.map(|v| v as u8)) {
+            // Black on light: the light is what shows, and it is not dim.
+            _ if fg == [0; 3] && !reverse.is_empty() => "",
             ..0.4 => ";2",
             ..0.75 => "",
             _ => ";1",

@@ -155,9 +155,9 @@ pub struct Style<'a> {
 /// The canvas pixels under one cell, with the fields of the measurements
 /// they belong to.
 pub struct Window<'a> {
-    canvas: &'a Canvas,
-    wide: usize,
-    high: usize,
+    pub canvas: &'a Canvas,
+    pub wide: usize,
+    pub high: usize,
 }
 
 impl<'a> Window<'a> {
@@ -520,4 +520,28 @@ pub fn blank(grid: &mut Grid, paper: Rgb) {
         ink: WHITE,
         paper,
     });
+}
+
+/// The canvas with more contrast, for pictures that have to do without colour.
+pub fn stark(canvas: &Canvas) -> Canvas {
+    let mut out = canvas.clone();
+    for px in &mut out.px {
+        *px = px.map(|v| ((f32::from(v) - 48.0) * 1.6).clamp(0.0, 255.0) as u8);
+    }
+    out
+}
+
+/// The whole canvas in characters by weight. `full` is the light that asks for
+/// the heaviest one.
+pub fn weights(grid: &mut Grid, canvas: &Canvas, tones: &Set, full: f32, dither: f32) {
+    let style = Style {
+        tones,
+        edges: Edges::Tones,
+        paper: [0.35, 1.0],
+        print: 0.93,
+        full,
+        dither,
+        edge: 1.0,
+    };
+    picture(grid, canvas, &style);
 }

@@ -111,7 +111,8 @@ fn looks() -> [Vec<Rgb>; LOOKS] {
 }
 
 impl Plasma {
-    pub fn new(score: &Score) -> Self {
+    /// `start`: when the part begins in the music.
+    pub fn new(score: &Score, start: f64) -> Self {
         Self {
             flows: FLOWS.map(Set::ramp),
             shades: Set::ramp(" ░▒▓█"),
@@ -123,7 +124,7 @@ impl Plasma {
             slow: wave([(5.0, 8.0), (15.0, 2.0)], 8.0),
             wide: wave([(4.0, 5.0), (17.0, 3.0)], 16.0),
             looks: looks(),
-            changes: CHANGES.map(|ticks| score.after_ticks(0.0, ticks)),
+            changes: CHANGES.map(|ticks| score.after_ticks(start, ticks) - start),
         }
     }
 

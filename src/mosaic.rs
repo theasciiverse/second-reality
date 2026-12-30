@@ -7,7 +7,7 @@
 
 use std::sync::OnceLock;
 
-use crate::canvas::{BLACK, Canvas, Rgb};
+use crate::canvas::{BLACK, Canvas, Rgb, WHITE};
 use crate::cells::Colours;
 use crate::glyphs::{FIELDS, HIGH, WIDE};
 use crate::text::{self, Cell, Grid, Window};
@@ -157,35 +157,51 @@ pub fn best(fields: &[Rgb; FIELDS], wedges: bool, old: Cell) -> Cell {
     if spread <= FLAT {
         return flat;
     }
-    let split = |shape: &Shape| {
-        let mut inside = [0.0f32; 3];
-        let mut bits = shape.fields;
-        while bits != 0 {
-            let rgb = fields[bits.trailing_zeros() as usize];
-            for i in 0..3 {
-                inside[i] += f32::from(rgb[i]);
-            }
-            bits &= bits - 1;
+    // The sums for all patterns of four fields at a time, so that a shape is
+    // a few additions.
+    let mut sums = [[[0.0f32; 4]; 16]; FIELDS.div_ceil(4)];
+    for (four, sums) in fields.chunks(4).zip(&mut sums) {
+        for bits in 1..1usize << four.len() {
+            let last = bits.trailing_zeros() as usize;
+            let rest = sums[bits & (bits - 1)];
+            let [r, g, b] = four[last].map(f32::from);
+            sums[bits] = [rest[0] + r, rest[1] + g, rest[2] + b, 0.0];
         }
+    }
+    let inside = |shape: &Shape| {
+        let mut sum = [0.0f32; 4];
+        for (i, sums) in sums.iter().enumerate() {
+            let four = &sums[(shape.fields >> (4 * i) & 15) as usize];
+            for (sum, value) in sum.iter_mut().zip(four) {
+                *sum += value;
+            }
+        }
+        [sum[0], sum[1], sum[2]]
+    };
+    let outside = |inside: [f32; 3]| std::array::from_fn(|i| total[i] - inside[i]);
+    let error = |shape: &Shape| {
+        let inside = inside(shape);
         let count = shape.fields.count_ones() as f32;
-        let outside: [f32; 3] = std::array::from_fn(|i| total[i] - inside[i]);
-        let rest = FIELDS as f32 - count;
-        let left = energy - square(inside, count) - square(outside, rest);
-        (left, mean(inside, count), mean(outside, rest))
+        energy - square(inside, count) - square(outside(inside), FIELDS as f32 - count)
+    };
+    let paint = |shape: Option<&Shape>| {
+        let Some(shape) = shape else { return flat };
+        let inside = inside(shape);
+        let count = shape.fields.count_ones() as f32;
+        Cell {
+            glyph: shape.char,
+            ink: mean(inside, count),
+            paper: mean(outside(inside), FIELDS as f32 - count),
+        }
     };
     let usable = if wedges { shapes().len() } else { QUADRANTS };
-    let mut upright = (spread, flat);
-    let mut slope = (spread, flat);
+    let mut upright = (spread, None);
+    let mut slope = (spread, None);
     let mut kept = None;
     for shape in &shapes()[..usable] {
-        let (left, ink, paper) = split(shape);
-        let cell = Cell {
-            glyph: shape.char,
-            ink,
-            paper,
-        };
+        let left = error(shape);
         if shape.char == old.glyph {
-            kept = Some((left, cell));
+            kept = Some((left, shape));
         }
         let best = if shape.slanted {
             &mut slope
@@ -193,7 +209,7 @@ pub fn best(fields: &[Rgb; FIELDS], wedges: bool, old: Cell) -> Cell {
             &mut upright
         };
         if left < best.0 {
-            *best = (left, cell);
+            *best = (left, Some(shape));
         }
     }
     let best = if slope.0 < upright.0 * SLOPE {
@@ -202,8 +218,8 @@ pub fn best(fields: &[Rgb; FIELDS], wedges: bool, old: Cell) -> Cell {
         upright
     };
     match kept {
-        Some((left, cell)) if left <= best.0 + KEEP_ERROR => cell,
-        _ => best.1,
+        Some((left, shape)) if left <= best.0 + KEEP_ERROR => paint(Some(shape)),
+        _ => paint(best.1),
     }
 }
 
@@ -216,6 +232,33 @@ pub fn cell(grid: &Grid, window: &Window, col: usize, row: usize) -> Cell {
         cell.paper = crate::cells::palette_colour(cell.paper);
     }
     cell
+}
+
+/// Letters in the canvas in black and white, for terminals without colour:
+/// where the mark is `ink`. None where the cell is all of one kind and dark.
+pub fn stark(grid: &Grid, window: &Window, col: usize, row: usize, ink: u16) -> Option<Cell> {
+    let mut fields = [BLACK; FIELDS];
+    let (across, down) = (WIDE / window.wide, HIGH / window.high);
+    window.pixels(col, row, |field, at| {
+        if window.canvas.marks[at] == ink {
+            for y in 0..down {
+                for x in 0..across {
+                    fields[field + y * WIDE + x] = WHITE;
+                }
+            }
+        }
+    });
+    if fields == [BLACK; FIELDS] {
+        return None;
+    }
+    // One strength for all of it, whichever side is the ink.
+    let mut cell = best(&fields, grid.wedges, grid.old(col, row));
+    let snap = |rgb: Rgb| if rgb[0] > 127 { text::NORMAL } else { BLACK };
+    (cell.ink, cell.paper) = (snap(cell.ink), snap(cell.paper));
+    if cell.ink == cell.paper {
+        cell.glyph = ' ';
+    }
+    Some(cell)
 }
 
 /// The whole canvas.

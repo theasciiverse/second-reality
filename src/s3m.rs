@@ -476,13 +476,42 @@ impl<'m> Player<'m> {
         }
     }
 
+    /// Goes on by some seconds without a sound; returns the samples passed.
+    pub fn skip(&mut self, seconds: f64) -> u64 {
+        let wanted = (seconds * f64::from(RATE)).max(0.0) as u64;
+        let mut done = 0;
+        while done < wanted {
+            if self.left < 1.0 {
+                self.left += self.step() * f64::from(RATE);
+            }
+            let count = (self.left as u64).min(wanted - done);
+            self.left -= count as f64;
+            for voice in &mut self.voices {
+                if !voice.playing || voice.heard <= 0 {
+                    continue;
+                }
+                let sample = &self.module.samples[voice.sample];
+                voice.pos += step_of(voice.heard) * count as f64;
+                let length = sample.loop_end.saturating_sub(sample.loop_start) as f64;
+                if sample.loop_end == 0 {
+                    voice.playing = voice.pos < sample.data.len() as f64;
+                } else if voice.pos >= sample.loop_end as f64 {
+                    voice.pos =
+                        sample.loop_start as f64 + (voice.pos - sample.loop_end as f64) % length;
+                }
+            }
+            done += count;
+        }
+        done
+    }
+
     fn mix(&mut self, v: usize, out: &mut [f32]) {
         let voice = &mut self.voices[v];
         if !voice.playing || voice.heard <= 0 {
             return;
         }
         let sample = &self.module.samples[voice.sample];
-        let step = 14_317_056.0 / f64::from(voice.heard) / f64::from(RATE);
+        let step = step_of(voice.heard);
         let goal = if self.ended {
             0.0
         } else {
@@ -527,6 +556,11 @@ impl<'m> Player<'m> {
     }
 }
 
+/// Places in a sample that a voice of this period passes per output sample.
+fn step_of(period: i32) -> f64 {
+    14_317_056.0 / f64::from(period) / f64::from(RATE)
+}
+
 /// When every row of a module is played, counted from one start order.
 pub struct Score {
     rows: Vec<(f64, Position, f64)>,
@@ -561,6 +595,15 @@ impl Score {
                 || panic!("the music has no {order}:{row}"),
                 |(time, ..)| *time,
             )
+    }
+
+    /// When the last row of every eight is played, from `from` on: the marks
+    /// most parts flash to.
+    pub fn beats(&self, from: f64) -> impl Iterator<Item = f64> + '_ {
+        self.rows
+            .iter()
+            .filter(move |(time, at, _)| *time >= from - 1e-6 && at.row % 8 == 7)
+            .map(|(time, ..)| *time)
     }
 
     pub fn position(&self, time: f64) -> Position {

@@ -64,6 +64,45 @@ def picture(path, w, h, pal, px):
     path.write_bytes(b"PIC1" + struct.pack("<HH", w, h) + pal + px)
 
 
+def packed(path):
+    """A picture in the original's own packed format, as READP.C reads it."""
+    d = path.read_bytes()
+    _, w, h, colours, start = struct.unpack("<5H", d[:10])
+    rows, p = bytearray(), start * 16
+    for _ in range(h):
+        end = p + 2 + struct.unpack("<H", d[p : p + 2])[0]
+        p, row = p + 2, bytearray()
+        while p < end:
+            if d[p] & 128:
+                row += bytes([d[p + 1]]) * (d[p] & 127)
+                p += 2
+            else:
+                row.append(d[p])
+                p += 1
+        rows += row[:w].ljust(w, b"\0")
+    return w, h, d[16 : 16 + colours * 3].ljust(768, b"\0"), bytes(rows)
+
+
+def cut(w, h, pal, px, left, right):
+    """The columns from left to right of a picture."""
+    return right - left, h, pal, b"".join(px[y * w + left : y * w + right] for y in range(h))
+
+
+def hill(folder):
+    """Where the scroller's text lies on the hill: for every pixel of the
+    screen the text's column and line, or 255 where a leaf or nothing is. The
+    original has it the other way round, in three lists by turns."""
+    out = bytearray(b"\xff" * 320 * 200 * 2)
+    for n in (1, 2, 3):
+        d = (folder / f"POS{n}.DAT").read_bytes()
+        words = iter(struct.unpack(f"<{len(d) // 2}H", d))
+        for place in range(237 * 31):
+            for _ in range(next(words)):
+                at = next(words)
+                out[at * 2 : at * 2 + 2] = bytes([place % 237, place // 237])
+    return bytes(out)
+
+
 def module(d, texts_out, tempo):
     """A plain S3M: patterns unscrambled, private instrument texts blanked."""
     d = bytearray(d)
@@ -126,6 +165,21 @@ def main():
     (dst / "tunnel.dat").write_bytes((src / "TUNNELI/TUNNEL.DAT").read_bytes())
     (dst / "path.dat").write_bytes((src / "TUNNELI/SINIT.DAT").read_bytes())
     (dst / "spline.dat").write_bytes(struct.pack("<1024h", *numbers(src / "PLZPART/SPLINE.INC")))
+    picture(dst / "troll.pic", *packed(src / "TECHNO/TROLL.UP"))
+    d = (src / "FOREST/HILLBACK.CLX").read_bytes()
+    picture(dst / "forest.pic", 320, 200, d[10:778], d[778:])
+    (dst / "forest.map").write_bytes(hill(src / "FOREST"))
+    d = (src / "FOREST/O2.SCI").read_bytes()
+    picture(dst / "scroll.pic", 640, 31, d[10:778], d[778 : 778 + 640 * 31])
+    d = (src / "LENS/LENS.EXB").read_bytes()
+    picture(dst / "face.pic", 320, 200, d[16:784], d[784:])
+    # The glass: 150 by 120 pixels, 1 clear, 2 and 3 with a shine, 4 the rim.
+    d = (src / "LENS/LENS.U").read_bytes()
+    (dst / "lens.dat").write_bytes(b"".join(d[y * 320 : y * 320 + 150] for y in range(120)))
+    # Two paths: the glass (x, y) and the turning picture (x, y, step x, y).
+    (dst / "lens.pth").write_bytes((src / "LENS/LENS.EXP").read_bytes())
+    # The original takes these columns of the picture.
+    picture(dst / "jelly.pic", *cut(*packed(src / "JPLOGO/ICEKNGDM.UP"), 70, 254))
     (dst / "music0.s3m").write_bytes(module((src / "MAIN/MUSIC0.S3M").read_bytes(), range(38, 45), 0x78))
     (dst / "music1.s3m").write_bytes(module((src / "MAIN/MUSIC1.S3M").read_bytes(), (), 0))
 

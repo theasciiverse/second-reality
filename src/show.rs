@@ -30,21 +30,30 @@ pub fn modules() -> &'static [Module; 2] {
     })
 }
 
-/// A stretch of the show with music that starts at one place in a module.
+/// Music as the original starts it: a module, and the place in its order list.
+/// Between two of these it is cut; within one it plays on through the parts.
+const TUNES: [(usize, usize); 3] = [OPENING, DANCE, TOWN];
+const OPENING: (usize, usize) = (0, 0);
+const DANCE: (usize, usize) = (1, 0);
+const TOWN: (usize, usize) = (0, 18);
+
+/// Parts of one tune that follow each other within this many seconds share
+/// its music without a cut; the part before stays on screen until then.
+const BREATH: f64 = 1.0;
+
+/// A stretch of the show with music that runs through.
 #[derive(Clone, Copy, Debug)]
 pub struct Stretch {
     pub start: f64,
     pub end: f64,
-    pub module: usize,
-    pub order: usize,
+    /// The tune's number and how far into it the stretch begins.
+    tune: usize,
+    from: f64,
 }
 
 pub struct Entry {
     pub name: &'static str,
     pub start: f64,
-    /// Which stretch of music it belongs to and when it begins there.
-    stretch: usize,
-    begin: f64,
     part: Box<dyn Part>,
     /// The chosen look.
     look: usize,
@@ -53,75 +62,123 @@ pub struct Entry {
 pub struct Show {
     pub entries: Vec<Entry>,
     pub stretches: Vec<Stretch>,
-    scores: Vec<Score>,
+    scores: [Score; TUNES.len()],
     pub length: f64,
 }
 
+/// A part with its place in the music: tune, begin and end in seconds.
+type Place = (&'static str, (usize, usize), f64, f64, Box<dyn Part>);
+
 impl Show {
     pub fn new() -> Self {
-        let [first, second] = modules();
-        let opening = Score::new(first, 0);
-        let dance = Score::new(second, 0);
-        let colours = Score::new(second, 62);
-        let town = Score::new(first, 18);
+        let scores = TUNES.map(|(module, order)| Score::new(&modules()[module], order));
+        let [opening, dance, town] = &scores;
 
         let bang = opening.time_of(13, 0);
         // The second module's first mark is after order 2; the title closes
         // 19 rows before it.
         let close = dance.time_of(2, 64 - 19);
-        let tunnel_start = dance.time_of(13, 64 - 15);
-        let cube = colours.time_of(68, 13);
-        let city = City::new(&town);
+        let tunnel = dance.time_of(13, 64 - 15);
+        let plasma = dance.time_of(62, 0);
+        let cube = dance.time_of(68, 13);
+        let city = City::new(town);
         let ending = city.length();
 
-        let starts: [(usize, usize, f64); 4] = [
-            (0, 0, bang + blast::LENGTH),
-            (1, 0, tunnel_start + tunnel::LENGTH as f64 / FRAMES),
-            (1, 62, colours.time_of(75, 64 - 4)),
-            (0, 18, ending + ending::LENGTH),
-        ];
-        let mut stretches = Vec::new();
-        let mut at = 0.0;
-        for (module, order, length) in starts {
-            stretches.push(Stretch {
-                start: at,
-                end: at + length,
-                module,
-                order,
-            });
-            at += length;
-        }
-        let parts: Vec<(&'static str, usize, f64, Box<dyn Part>)> = vec![
-            ("Titles", 0, 0.0, Box::new(Titles::new(&opening))),
-            ("Ships", 0, opening.time_of(11, 47), Box::new(Ships::new())),
-            ("Explosion", 0, bang, Box::new(Blast::new())),
+        // The end of a part matters only where the next one does not follow.
+        let parts: Vec<Place> = vec![
+            ("Titles", OPENING, 0.0, bang, Box::new(Titles::new(opening))),
+            (
+                "Ships",
+                OPENING,
+                opening.time_of(11, 47),
+                bang,
+                Box::new(Ships::new()),
+            ),
+            (
+                "Explosion",
+                OPENING,
+                bang,
+                bang + blast::LENGTH,
+                Box::new(Blast::new()),
+            ),
             (
                 "Glass bodies",
-                1,
+                DANCE,
                 close,
-                Box::new(Glenz::new(&dance, close)),
+                tunnel,
+                Box::new(Glenz::new(dance, close)),
             ),
-            ("Dot tunnel", 1, tunnel_start, Box::new(Tunnel::new())),
-            ("Plasma", 2, 0.0, Box::new(Plasma::new(&colours))),
-            ("Plasma cube", 2, cube, Box::new(Cube::new())),
-            ("City", 3, 0.0, Box::new(city)),
-            ("End", 3, ending, Box::new(Ending::new())),
+            (
+                "Dot tunnel",
+                DANCE,
+                tunnel,
+                tunnel + tunnel::LENGTH as f64 / FRAMES,
+                Box::new(Tunnel::new()),
+            ),
+            (
+                "Plasma",
+                DANCE,
+                plasma,
+                cube,
+                Box::new(Plasma::new(dance, plasma)),
+            ),
+            (
+                "Plasma cube",
+                DANCE,
+                cube,
+                dance.time_of(75, 64 - 4),
+                Box::new(Cube::new()),
+            ),
+            ("City", TOWN, 0.0, ending, Box::new(city)),
+            (
+                "End",
+                TOWN,
+                ending,
+                ending + ending::LENGTH,
+                Box::new(Ending::new()),
+            ),
         ];
+        let mut stretches: Vec<Stretch> = Vec::new();
+        let mut entries = Vec::new();
+        let mut last = None;
+        for (name, place, begin, end, part) in parts {
+            let tune = TUNES
+                .iter()
+                .position(|tune| *tune == place)
+                .expect("a tune of the show");
+            let follows =
+                last.is_some_and(|(before, over)| before == tune && begin <= over + BREATH);
+            if !follows {
+                let start = stretches.last().map_or(0.0, |s| s.end);
+                // A tune begins at its beginning, also when its first part
+                // waits for a mark.
+                let from = if last.is_some_and(|(before, _)| before == tune) {
+                    begin
+                } else {
+                    0.0
+                };
+                stretches.push(Stretch {
+                    start,
+                    end: start,
+                    tune,
+                    from,
+                });
+            }
+            let stretch = stretches.last_mut().expect("just made");
+            stretch.end = stretch.end.max(stretch.start + end - stretch.from);
+            entries.push(Entry {
+                name,
+                start: stretch.start + begin - stretch.from,
+                part,
+                look: 0,
+            });
+            last = Some((tune, end));
+        }
         Self {
-            entries: parts
-                .into_iter()
-                .map(|(name, stretch, begin, part)| Entry {
-                    name,
-                    start: stretches[stretch].start + begin,
-                    stretch,
-                    begin,
-                    part,
-                    look: 0,
-                })
-                .collect(),
+            entries,
+            length: stretches.last().map_or(0.0, |s| s.end),
             stretches,
-            scores: vec![opening, dance, colours, town],
-            length: at,
+            scores,
         }
     }
 
@@ -136,9 +193,8 @@ impl Show {
     pub fn draw(&mut self, time: f64, canvas: &mut Canvas) {
         let current = self.current(time);
         let entry = &mut self.entries[current];
-        let start = self.stretches[entry.stretch].start + entry.begin;
         canvas.kind = entry.part.looks()[entry.look].0;
-        entry.part.draw((time - start).max(0.0), canvas);
+        entry.part.draw((time - entry.start).max(0.0), canvas);
     }
 
     /// Draws the picture at `time` and puts it into characters.
@@ -179,17 +235,24 @@ impl Show {
     }
 
     pub fn position(&self, time: f64) -> (usize, Position) {
-        let n = stretch_at(&self.stretches, time);
-        let stretch = self.stretches[n];
+        let stretch = self.stretches[stretch_at(&self.stretches, time)];
         (
-            stretch.module,
-            self.scores[n].position(time - stretch.start),
+            TUNES[stretch.tune].0,
+            self.scores[stretch.tune].position(stretch.from + time - stretch.start),
         )
     }
 }
 
 fn stretch_at(stretches: &[Stretch], time: f64) -> usize {
     stretches.partition_point(|s| s.start <= time).max(1) - 1
+}
+
+/// The music from where a stretch begins.
+fn player(stretch: Stretch) -> Player<'static> {
+    let (module, order) = TUNES[stretch.tune];
+    let mut player = Player::new(&modules()[module], order);
+    player.skip(stretch.from);
+    player
 }
 
 /// The show's sound, from any place on.
@@ -210,7 +273,7 @@ const GAIN: f32 = 0.36;
 impl Tape {
     pub fn new(stretches: Vec<Stretch>) -> Self {
         Self {
-            player: Player::new(&modules()[stretches[0].module], stretches[0].order),
+            player: player(stretches[0]),
             stretches,
             current: 0,
             at: 0,
@@ -226,6 +289,11 @@ impl Tape {
         let near = time >= self.time() && time < self.time() + 1.0;
         if !near {
             self.open(stretch_at(&self.stretches, time));
+            // The last moment is played, so that volumes have settled.
+            let skipped = time - self.time() - 0.5;
+            if skipped > 0.0 {
+                self.at += self.player.skip(skipped);
+            }
         }
         let mut waste = [0.0; 2048];
         while self.time() < time {
@@ -236,7 +304,7 @@ impl Tape {
     fn open(&mut self, stretch: usize) {
         self.current = stretch;
         let s = self.stretches[stretch];
-        self.player = Player::new(&modules()[s.module], s.order);
+        self.player = player(s);
         self.at = (s.start * f64::from(RATE)) as u64;
     }
 

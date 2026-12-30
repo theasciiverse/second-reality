@@ -1,11 +1,12 @@
 # Second Reality
 
 Future Crew's PC demo from 1993, played in the terminal: ships over a moonlit
-horizon, an explosion, glass bodies, a tunnel of dots, plasma, a plasma cube
-and a flight through a city, in time with the original music.
+horizon, an explosion, glass bodies, a tunnel of dots, crossing circles, a text
+that climbs a hill, a lens, plasma and a flight through a city, in time with
+the original music.
 
-This is an early version with nine parts. They are drawn live from the
-original's formulas, data and timing.
+All of it is drawn live from the original's formulas, data and timing, in the
+original's order. The table below says which parts are in.
 
 This is the version made of text: every part has a way of its own to be made
 of characters, in the spirit of BB and cacademo. DESIGN.md says which and why.
@@ -41,7 +42,7 @@ them quarter blocks take their place.
 | space | pause |
 | left, right | other part |
 | Tab | list of parts |
-| 1 to 9 | start a part |
+| a number | start the part with that number in the list; `1` waits a moment for a second digit, Enter saves the wait |
 | t | the next technique for this part |
 | i | one line on what it is made of, and why; again to hide it |
 | m | sound on or off |
@@ -52,8 +53,9 @@ the folder for temporary files.
 
 ## All parts of the original
 
-In the order of the demo, with roughly the length each has there. The last column is
-an estimate, and for the parts that are in, what the pictures show.
+In the order of the demo, with roughly the length each has there. Names in bold
+are in. The last column is an estimate, and for the parts that are in, what the
+pictures show.
 
 | Part | Length | What it is | In blocks, the first version | Work | Look |
 | --- | --- | --- | --- | --- | --- |
@@ -82,8 +84,9 @@ an estimate, and for the parts that are in, what the pictures show.
 What differs from the original: a title card with a company's logo is left out
 and the screen stays black there; long lines of the titles are broken, and
 their letters are larger, in small windows; the plasma shows three of its four
-colour sets, because the fourth has no time before the cube's music; a card
-with name and year ends the show.
+colour sets, because the fourth has no time before the cube's music; the rings
+of the circles are wider in small windows; the music of the jumping picture
+ends a little before the picture does; a card with name and year ends the show.
 
 ## Credits
 

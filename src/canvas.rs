@@ -60,6 +60,7 @@ impl View {
     }
 }
 
+#[derive(Clone)]
 pub struct Canvas {
     pub w: usize,
     pub h: usize,

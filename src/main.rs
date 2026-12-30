@@ -37,7 +37,7 @@ Second Reality by Future Crew (1993), played in the terminal
 Usage: second-reality [options]
 
 Options:
-  --part <n>            Start at part 1 to 9
+  --part <n>            Start at this part; --list has the numbers
   --mute                Start without sound (m turns it on)
   --no-sound            Never open a sound device
   --colours true|256|none
@@ -56,8 +56,8 @@ Options:
   -h, --help            Show this help
   -V, --version         Show the version
 
-Keys: space pause, left and right other part, Tab part list, 1 to 9 part,
-t technique, i what it is and why, m sound, q quit
+Keys: space pause, left and right other part, Tab part list, a number starts
+that part, t technique, i what it is and why, m sound, q quit
 
 RUST_LOG=debug writes a log to standard error, or to second-reality.log in the
 folder for temporary files when standard error is the terminal.
@@ -70,6 +70,10 @@ const INK: [u8; 3] = [224, 228, 244];
 const DIM: [u8; 3] = [120, 124, 140];
 const PAPER: [u8; 3] = [16, 16, 28];
 const CHOSEN: [u8; 3] = [64, 72, 128];
+/// Seconds in which a second digit may follow the first.
+const TYPING: f64 = 0.8;
+/// Cells a line of the part list takes.
+const LIST: usize = 29;
 const SMALLEST: (u16, u16) = (20, 8);
 
 struct Options {
@@ -107,7 +111,7 @@ fn run() -> Result<(), String> {
     while let Some(argument) = arguments.next() {
         let mut value = || arguments.next().ok_or(format!("{argument} needs a value"));
         match argument.as_str() {
-            "--part" => options.part = number(&value()?, 1.0, 9.0)? as usize,
+            "--part" => options.part = number(&value()?, 1.0, 99.0)? as usize,
             "--mute" => options.muted = true,
             "--no-sound" => options.sound = false,
             "--colours" | "--colors" => {
@@ -149,9 +153,9 @@ fn run() -> Result<(), String> {
             "--list" => {
                 let show = Show::new();
                 for (i, entry) in show.entries.iter().enumerate() {
-                    println!("{} {:8.3} {}", i + 1, entry.start, entry.name);
+                    println!("{:2} {:8.3} {}", i + 1, entry.start, entry.name);
                 }
-                println!("  {:8.3}", show.length);
+                println!("   {:8.3}", show.length);
                 return Ok(());
             }
             "-h" | "--help" => {
@@ -180,8 +184,10 @@ fn run() -> Result<(), String> {
     if !io::stdout().is_terminal() || !io::stdin().is_terminal() {
         return Err("this needs a terminal".into());
     }
+    let show = Show::new();
+    number(&options.part.to_string(), 1.0, show.entries.len() as f64)?;
     let log = start_log();
-    let result = play(&options).map_err(|error| error.to_string());
+    let result = play(&options, show).map_err(|error| error.to_string());
     if let Some(path) = log {
         eprintln!("log: {}", path.display());
     }
@@ -247,6 +253,8 @@ struct Stage {
     /// The chosen line while the part list is open.
     list: Option<usize>,
     hint: f64,
+    /// The number being typed, and when its last digit came.
+    typed: Option<(usize, Instant)>,
     /// Show what the part is made of.
     telling: bool,
     sound: Option<Sound>,
@@ -269,7 +277,42 @@ impl Stage {
         }
     }
 
+    /// Takes a digit of a part's number. Starts the part when no further digit
+    /// can follow; otherwise `finish` does it a moment later.
+    fn digit(&mut self, digit: usize) {
+        let count = self.show.entries.len();
+        let before = self.typed.take().map_or(0, |(number, _)| number);
+        let number = match before * 10 + digit {
+            number if number <= count => number,
+            _ => digit,
+        };
+        if number == 0 {
+            return;
+        }
+        if self.list.is_some() {
+            self.list = Some(number - 1);
+        }
+        if number * 10 > count {
+            self.list = None;
+            self.jump(number - 1);
+        } else {
+            self.typed = Some((number, Instant::now()));
+        }
+    }
+
+    /// Starts the part whose number has been typed, `now` or when no other
+    /// digit has come for a while.
+    fn finish(&mut self, now: bool) {
+        if let Some((number, since)) = self.typed
+            && (now || since.elapsed().as_secs_f64() >= TYPING)
+        {
+            self.list = None;
+            self.jump(number - 1);
+        }
+    }
+
     fn jump(&mut self, part: usize) {
+        self.typed = None;
         self.time = self.show.entries[part].start;
         self.since = Instant::now();
         self.paused = false;
@@ -288,6 +331,9 @@ impl Stage {
     fn key(&mut self, key: KeyEvent) -> bool {
         let last = self.show.entries.len() - 1;
         let current = self.show.current(self.now());
+        if !matches!(key.code, KeyCode::Char('0'..='9') | KeyCode::Enter) {
+            self.typed = None;
+        }
         match key.code {
             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => return true,
             KeyCode::Char('q' | 'Q') => return true,
@@ -307,15 +353,13 @@ impl Stage {
                     .list
                     .map(|line| if line == last { 0 } else { line + 1 });
             }
+            KeyCode::Enter if self.typed.is_some() => self.finish(true),
             KeyCode::Enter if self.list.is_some() => {
                 if let Some(line) = self.list.take() {
                     self.jump(line);
                 }
             }
-            KeyCode::Char(digit @ '1'..='9') => {
-                self.list = None;
-                self.jump((digit as usize - '1' as usize).min(last));
-            }
+            KeyCode::Char(digit @ '0'..='9') => self.digit(digit as usize - '0' as usize),
             KeyCode::Char(' ' | 'p' | 'P') => {
                 if self.now() >= self.show.length {
                     self.jump(0);
@@ -361,29 +405,11 @@ impl Stage {
             });
         };
         if let Some(chosen) = self.list {
-            let show = &self.show;
-            let current = show.current(now);
-            let top = rows.saturating_sub(show.entries.len() + 2) / 2;
-            line(top, format!(" {:<25} ", "Second Reality"), INK, PAPER);
-            for (i, entry) in show.entries.iter().enumerate() {
-                let mark = if i == current { '>' } else { ' ' };
-                let clock = entry.start as u32;
-                let text = format!(
-                    " {mark}{} {:<16} {:>2}:{:02} ",
-                    i + 1,
-                    entry.name,
-                    clock / 60,
-                    clock % 60
-                );
-                let paper = if i == chosen { CHOSEN } else { PAPER };
-                line(top + 1 + i, text, INK, paper);
-            }
-            line(
-                top + show.entries.len() + 1,
-                format!(" {:<25} ", "Enter play   Tab close"),
-                DIM,
-                PAPER,
-            );
+            return self.list_labels(chosen, now, cols, rows);
+        }
+        if let Some((number, _)) = self.typed {
+            let name = self.show.entries[number - 1].name;
+            line(rows - 1, format!(" {number}_ {name} "), INK, PAPER);
         } else if self.paused {
             line(rows - 1, " paused ".into(), INK, PAPER);
         } else if self.telling {
@@ -407,6 +433,72 @@ impl Stage {
     }
 }
 
+impl Stage {
+    /// The list of parts: one column, two where rows are few, and only the
+    /// lines around the chosen one where even these do not fit.
+    fn list_labels(&self, chosen: usize, now: f64, cols: usize, rows: usize) -> Vec<Label> {
+        let show = &self.show;
+        let count = show.entries.len();
+        let room = rows.saturating_sub(2).max(1);
+        let columns = if count > room && cols >= 2 * LIST {
+            2
+        } else {
+            1
+        };
+        let high = count.div_ceil(columns).min(room);
+        let page = chosen / (high * columns) * (high * columns);
+        let wide = LIST * columns;
+        let top = rows.saturating_sub(high + 2) / 2;
+        let left = cols.saturating_sub(wide) / 2;
+        let mut labels = Vec::new();
+        let mut put = |col: usize, row: usize, text: String, fg, bg| {
+            labels.push(Label {
+                col,
+                row,
+                text,
+                fg,
+                bg,
+            });
+        };
+        let width = wide - 1;
+        put(
+            left,
+            top,
+            format!(" {:<width$}", "Second Reality"),
+            INK,
+            PAPER,
+        );
+        let current = show.current(now);
+        for place in 0..high * columns {
+            let (col, row) = (left + place / high * LIST, top + 1 + place % high);
+            let i = page + place;
+            let Some(entry) = show.entries.get(i) else {
+                put(col, row, " ".repeat(LIST), INK, PAPER);
+                continue;
+            };
+            let mark = if i == current { '>' } else { ' ' };
+            let clock = entry.start as u32;
+            let text = format!(
+                " {mark}{:>2} {:<16} {:>2}:{:02} ",
+                i + 1,
+                entry.name,
+                clock / 60,
+                clock % 60
+            );
+            put(
+                col,
+                row,
+                text,
+                INK,
+                if i == chosen { CHOSEN } else { PAPER },
+            );
+        }
+        let keys = format!(" {:<width$}", "Enter play   Tab close");
+        put(left, top + high + 1, keys, DIM, PAPER);
+        labels
+    }
+}
+
 /// Breaks a line at blanks so that it fits, with a blank at both ends.
 fn wrapped(text: &str, cols: usize) -> Vec<String> {
     let mut lines = vec![String::new()];
@@ -424,8 +516,7 @@ fn wrapped(text: &str, cols: usize) -> Vec<String> {
     lines
 }
 
-fn play(options: &Options) -> io::Result<()> {
-    let mut show = Show::new();
+fn play(options: &Options, mut show: Show) -> io::Result<()> {
     show.set_looks(options.kind);
     let sound = options.sound.then(|| Sound::start(show.stretches.clone()));
     let first = options.part - 1;
@@ -437,6 +528,7 @@ fn play(options: &Options) -> io::Result<()> {
         paused: false,
         muted: options.muted,
         list: None,
+        typed: None,
         telling: false,
         sound,
     };
@@ -480,6 +572,7 @@ fn play(options: &Options) -> io::Result<()> {
             grid = Grid::new(canvas.cols, canvas.rows, options.colours, options.wedges);
             painter.forget();
         }
+        stage.finish(false);
         let now = stage.now();
         if now >= stage.show.length && !done {
             info!("the show is over");

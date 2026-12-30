@@ -68,7 +68,8 @@ ordered dither of four by four cells between neighbours in the ramp.
 colour stays until the difference can be seen.
 
 **Without colour.** The same characters in dim, normal and bold. White paper
-is reversed blanks.
+is reversed blanks. Pictures get more contrast first, or all of their middle
+looks alike.
 
 ### Where the ideas come from
 
@@ -95,7 +96,7 @@ terminals, Windows Terminal). Everywhere else Mosaic uses quarter blocks, with
 steps in the slopes and nothing missing. `--font-test` shows a hill that is
 smooth if the font has them, and `--mosaic on` or `off` decides.
 
-## The nine parts that are in
+## The parts that are in
 
 `t` turns through the techniques of a part, `i` tells in one line what is seen
 and why. The first technique is the one the demo runs with.
@@ -213,7 +214,7 @@ and why. The first technique is the one the demo runs with.
 
 - **Now:** as the titles. **80x24:** plain type.
 
-## The thirteen parts that are not in yet
+## The parts that are not in yet
 
 ### Circles
 
@@ -338,10 +339,11 @@ and why. The first technique is the one the demo runs with.
 
 | Technique | Parts |
 | --- | --- |
-| Letters built of letters, plain type | Titles, End, Forest scroller, Mirror balls, End scroller, Credits, Lens |
-| Characters by weight | Explosion, the land in Titles and Ships, trees, Bars and troll, Credits |
+| Letters built of letters, plain type | Titles, End, Forest scroller, Mirror balls, End scroller, Credits |
+| Characters drawn large | Lens, Rotozoomer |
+| Characters by weight | Lens, Explosion, the land in Titles and Ships, trees, Bars and troll, Credits |
 | Two layers, ink and paper | Glass bodies, Plasma, Circles |
-| Sets of characters as material | Plasma cube, City, Plasma |
+| Sets of characters as material | Plasma cube, City, Plasma, Forest scroller |
 | Braille | Dot tunnel, glass edges, Vector balls, Hidden part |
 | Line characters | Bars, Sine field |
 | Mosaic | title picture, edges of Ships and City, Jumping picture, End logo, Rotozoomer |
