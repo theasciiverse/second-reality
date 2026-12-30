@@ -143,6 +143,52 @@ fn soft(value: f32) -> f32 {
     }
 }
 
+/// Brings the music to the rate of the device.
+#[cfg(any(test, not(target_os = "linux")))]
+struct Resample {
+    block: [i16; BLOCK * 2],
+    used: usize,
+    before: [f32; 2],
+    after: [f32; 2],
+    /// Place between the two, and how far each frame of the device moves it.
+    place: f64,
+    step: f64,
+}
+
+#[cfg(any(test, not(target_os = "linux")))]
+impl Resample {
+    fn new(rate: u32) -> Self {
+        Self {
+            block: [0; BLOCK * 2],
+            used: BLOCK * 2,
+            before: [0.0; 2],
+            after: [0.0; 2],
+            place: 1.0,
+            step: f64::from(RATE) / f64::from(rate.max(1)),
+        }
+    }
+
+    /// The device's next frame; `more` fills a block or says that it is over.
+    fn next(&mut self, mut more: impl FnMut(&mut [i16]) -> bool) -> [f32; 2] {
+        while self.place >= 1.0 {
+            if self.used == self.block.len() {
+                if !more(&mut self.block) {
+                    self.block.fill(0);
+                }
+                self.used = 0;
+            }
+            self.before = self.after;
+            let at = self.used;
+            self.after = [at, at + 1].map(|i| f32::from(self.block[i]) / 32_768.0);
+            self.used += 2;
+            self.place -= 1.0;
+        }
+        let part = self.place as f32;
+        self.place += self.step;
+        std::array::from_fn(|i| self.before[i] + (self.after[i] - self.before[i]) * part)
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn play(mut source: Source) -> Result<(), String> {
     let mut device = crate::alsa::Output::open()?;
@@ -170,27 +216,32 @@ fn play(mut source: Source) -> Result<(), String> {
     let device = cpal::default_host()
         .default_output_device()
         .ok_or("no output device")?;
+    // The device's own rate and channels: other ones may be refused.
+    let usual = device
+        .default_output_config()
+        .map_err(|error| error.to_string())?;
+    let (rate, channels) = (usual.sample_rate(), usize::from(usual.channels()).max(1));
     let config = cpal::StreamConfig {
-        channels: 2,
-        sample_rate: RATE,
+        channels: usual.channels(),
+        sample_rate: rate,
         buffer_size: cpal::BufferSize::Default,
     };
     let state = Arc::clone(&source.state);
-    let mut block = [0i16; BLOCK * 2];
-    let mut used = block.len();
+    let mut stretch = Resample::new(rate);
     let stream = device
         .build_output_stream(
             config,
             move |out: &mut [f32], _: &_| {
-                for value in out {
-                    if used == block.len() {
-                        if !source.next(&mut block) {
-                            block.fill(0);
+                for frame in out.chunks_mut(channels) {
+                    let [left, right] = stretch.next(|block| source.next(block));
+                    match frame {
+                        [only] => *only = (left + right) / 2.0,
+                        [first, second, rest @ ..] => {
+                            (*first, *second) = (left, right);
+                            rest.fill(0.0);
                         }
-                        used = 0;
+                        [] => {}
                     }
-                    *value = f32::from(block[used]) / 32_768.0;
-                    used += 1;
                 }
             },
             |error| warn!("sound: {error}"),
@@ -198,8 +249,36 @@ fn play(mut source: Source) -> Result<(), String> {
         )
         .map_err(|error| error.to_string())?;
     stream.play().map_err(|error| error.to_string())?;
+    info!("sound device open at {rate} Hz, {channels} channels");
     while !state.lock().map_or(true, |state| state.quit) {
         std::thread::sleep(Duration::from_millis(20));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn music_keeps_its_pitch_and_time_at_other_rates() {
+        for rate in [22_050, 44_100, 48_000, 96_000, 192_000] {
+            let mut stretch = Resample::new(rate);
+            let (mut n, mut turns, mut last) = (0u32, 0, 0.0);
+            for _ in 0..rate {
+                let [left, right] = stretch.next(|block| {
+                    for frame in block.chunks_exact_mut(2) {
+                        let angle = f64::from(n) / f64::from(RATE) * 441.0 * std::f64::consts::TAU;
+                        frame.fill((angle.sin() * 20_000.0) as i16);
+                        n += 1;
+                    }
+                    true
+                });
+                assert!((left - right).abs() < 1e-6 && left.abs() < 0.62);
+                turns += u32::from(last <= 0.0 && left > 0.0);
+                last = left;
+            }
+            assert!((440..=442).contains(&turns), "{turns} turns at {rate}");
+        }
+    }
 }

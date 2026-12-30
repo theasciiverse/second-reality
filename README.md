@@ -27,9 +27,16 @@ August 2013, Future Crew gave its source and data to the public domain.
 
 ## Start
 
-    ./play.sh
+With [av](https://asciiverse.sh), the Asciiverse launcher:
 
-It needs Rust and a terminal of at least 80 by 24 characters; a larger window
+    av install second-reality
+    av play second-reality
+
+Or take the archive for your system from the
+[releases](https://github.com/theasciiverse/second-reality/releases). From
+source, `./play.sh` builds and starts it, for which it needs Rust.
+
+It needs a terminal of at least 80 by 24 characters; a larger window
 shows more detail. Full colour is used when the terminal reports it, otherwise
 256 colours; `--colours none` or `NO_COLOR` plays it in dim, normal and bold.
 `--help` lists the options.

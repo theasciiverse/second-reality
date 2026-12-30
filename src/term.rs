@@ -84,8 +84,15 @@ pub fn wait(end: Instant) -> io::Result<bool> {
 /// Ends the program when the terminal has gone and the show does not notice:
 /// Crossterm reads for ever if that happens just while it looks for input.
 #[cfg(unix)]
-fn watch() {
+fn watch(stop: &AtomicBool) {
+    // Time for the show to end by itself.
+    let grace = Duration::from_millis(500);
     loop {
+        if stop.load(Ordering::Relaxed) {
+            // It cannot while it writes to a terminal that does not listen.
+            std::thread::sleep(grace);
+            std::process::exit(1);
+        }
         // Asks for no input, so it only wakes when the terminal goes.
         let mut input = libc::pollfd {
             fd: libc::STDIN_FILENO,
@@ -93,10 +100,9 @@ fn watch() {
             revents: 0,
         };
         // SAFETY: one valid pollfd, and the count says so.
-        let ready = unsafe { libc::poll(&mut input, 1, 1000) };
+        let ready = unsafe { libc::poll(&mut input, 1, 200) };
         if ready > 0 && input.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0 {
-            // Time for the show to end by itself.
-            std::thread::sleep(Duration::from_millis(500));
+            std::thread::sleep(grace);
             std::process::exit(1);
         }
     }
@@ -119,7 +125,10 @@ impl Screen {
             }
         }
         #[cfg(unix)]
-        std::thread::spawn(watch);
+        {
+            let stop = Arc::clone(&stop);
+            std::thread::spawn(move || watch(&stop));
+        }
         let screen = Self { stop };
         let before = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |panic| {
