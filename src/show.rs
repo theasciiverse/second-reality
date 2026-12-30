@@ -17,6 +17,7 @@ use crate::parts::mirror::Mirror;
 use crate::parts::plasma::Plasma;
 use crate::parts::scroller::Scroller;
 use crate::parts::ships::Ships;
+use crate::parts::stars::Stars;
 use crate::parts::titles::Titles;
 use crate::parts::tunnel::Tunnel;
 use crate::parts::waves::Waves;
@@ -87,13 +88,15 @@ impl Show {
         let people = Credits::new();
         let scroller = credits + people.length();
         let text = Scroller::new();
-        let ending = scroller + text.length();
+        // The hidden part has music of its own.
+        let hidden = Score::new(first, 70);
 
-        let starts: [(usize, usize, f64); 4] = [
+        let starts: [(usize, usize, f64); 5] = [
             (0, 0, bang + blast::LENGTH),
             (1, 0, tunnel_start + tunnel::LENGTH as f64 / FRAMES),
             (1, 62, colours.time_of(96, 64 - 8)),
-            (0, 18, ending + ending::LENGTH),
+            (0, 18, scroller + text.length()),
+            (0, 70, Stars::length() + ending::LENGTH),
         ];
         let mut stretches = Vec::new();
         let mut at = 0.0;
@@ -136,7 +139,8 @@ impl Show {
             ("End logo", 3, logo, Box::new(Logo::new(&town, logo))),
             ("Credits", 3, credits, Box::new(people)),
             ("End scroller", 3, scroller, Box::new(text)),
-            ("End", 3, ending, Box::new(Ending::new())),
+            ("Hidden part", 4, 0.0, Box::new(Stars::new())),
+            ("End", 4, Stars::length(), Box::new(Ending::new())),
         ];
         Self {
             entries: parts
@@ -151,7 +155,7 @@ impl Show {
                 })
                 .collect(),
             stretches,
-            scores: vec![opening, dance, colours, town],
+            scores: vec![opening, dance, colours, town, hidden],
             length: at,
         }
     }

@@ -179,7 +179,7 @@ def measure(program, size, seconds):
     cols, rows = map(int, size.split("x"))
     run = Run(program, ["--no-sound"], cols, rows)
     names = "Titles Ships Explosion Glass Tunnel Plasma Cube".split()
-    names += "Balls Mirror Waves City Logo Credits Scroller End".split()
+    names += "Balls Mirror Waves City Logo Credits Scroller Hidden End".split()
     for part, name in enumerate(names):
         run.key(str(part + 1) if part < 9 else "\x1b[C", 0.2)
         if part == 0:

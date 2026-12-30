@@ -14,6 +14,7 @@ pub mod mirror;
 pub mod plasma;
 pub mod scroller;
 pub mod ships;
+pub mod stars;
 pub mod titles;
 pub mod tunnel;
 pub mod waves;

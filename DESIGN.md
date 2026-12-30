@@ -95,7 +95,7 @@ terminals, Windows Terminal). Everywhere else Mosaic uses quarter blocks, with
 steps in the slopes and nothing missing. `--font-test` shows a hill that is
 smooth if the font has them, and `--mosaic on` or `off` decides.
 
-## The fifteen parts that are in
+## The sixteen parts that are in
 
 `t` turns through the techniques of a part, `i` tells in one line what is seen
 and why. The first technique is the one the demo runs with.
@@ -300,11 +300,28 @@ and why. The first technique is the one the demo runs with.
   twice as long as the music. Every picture, it ends with the music, so
   that is what we do.
 
+### Hidden part
+
+- **In 1993:** stars and a text for those who find it. The sky is 64 pictures
+  in a ring, to which stars are only ever added; the lower half is the upper
+  one, later and upside down.
+- **Now:** the same ring in Braille, with `+` and `*` for the closest stars. The
+  words are plain type in a dark place among the stars, and come up from below
+  line by line.
+- **Why:** as in the titles, so that the end meets the beginning.
+- **Lost and gained:** the stars no longer shine through the words, which can be
+  read for it. Small windows get fewer stars, so that the late sky does not
+  fill every dot.
+- **80x24:** good. **Large:** good.
+- **Others on t:** far fewer stars and a character for each.
+- It is hidden no more: it plays by itself after the scroller, with its own
+  music, before the end card.
+
 ### End card (ours, not in the original)
 
 - **Now:** as the titles. **80x24:** plain type.
 
-## The seven parts that are not in yet
+## The six parts that are not in yet
 
 ### Circles
 
@@ -362,15 +379,6 @@ and why. The first technique is the one the demo runs with.
 - **Why:** the joke is in the shape of the picture. Letters would hide it.
 - **Lost and gained:** little either way.
 - **80x24:** good. **Large:** very good.
-
-### Hidden part
-
-- **In 1993:** stars and a text for those who find it.
-- **Technique:** Braille for faint stars, characters for the close ones, plain
-  type.
-- **Why:** as in the titles, so that the end meets the beginning.
-- **Lost and gained:** nothing much.
-- **80x24:** good. **Large:** good.
 
 ## The palette at a glance
 
