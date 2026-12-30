@@ -320,7 +320,8 @@ impl Scene {
         let half = self.fov / 65536.0 * std::f32::consts::PI;
         let zoom = [160.0 / half.tan(), 160.0 / half.tan() * 225.0 / 256.0];
         for (_, actor, pose) in shown {
-            self.draw_object(&self.objects[self.cast[actor]], &pose, zoom, canvas, view);
+            let object = &self.objects[self.cast[actor]];
+            self.draw_object(object, &pose, &self.poses[actor], zoom, canvas, view);
         }
     }
 
@@ -328,6 +329,7 @@ impl Scene {
         &self,
         object: &Object,
         pose: &Pose,
+        world: &Pose,
         zoom: [f32; 2],
         canvas: &mut Canvas,
         view: View,
@@ -408,8 +410,10 @@ impl Scene {
                 self.palette[(face.colour + light.clamp(1.0, 30.0) as i32).clamp(0, 255) as usize]
             };
             let plain = colour(whole);
+            let mark = mark(face, smooth, world.rotate(object.normals[face.normal]));
             let wide = canvas.w;
             let mut spans = std::mem::take(&mut canvas.px);
+            let mut marks = std::mem::take(&mut canvas.marks);
             canvas.scan(&flat, |line, from, to| {
                 let y = line as f32 + 0.5;
                 if y < clip[0][1] || y > clip[1][1] {
@@ -420,6 +424,7 @@ impl Scene {
                 if from >= to {
                     return;
                 }
+                marks[line * wide + from..line * wide + to].fill(mark);
                 let span = &mut spans[line * wide + from..line * wide + to];
                 if smooth {
                     for (x, px) in span.iter_mut().enumerate() {
@@ -431,8 +436,20 @@ impl Scene {
                 }
             });
             canvas.px = spans;
+            canvas.marks = marks;
         }
     }
+}
+
+/// What the surfaces of a scene are, for the characters they are made of:
+/// which way they face (0 to 2, the axes of the world), 3 for round things,
+/// times 256, and a number of the colour, never 0.
+fn mark(face: &Face, smooth: bool, normal: [f32; 3]) -> u16 {
+    let axis = (0..3)
+        .max_by(|a, b| normal[*a].abs().total_cmp(&normal[*b].abs()))
+        .unwrap_or(0);
+    let way = if smooth { 3 } else { axis as u16 };
+    way << 8 | (face.colour as u16 & 255).max(1)
 }
 
 /// The plane of light over the screen through a smooth face's corners.

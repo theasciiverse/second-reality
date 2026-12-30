@@ -1,6 +1,8 @@
 //! The demo's own letters.
 
-use crate::canvas::{BLACK, Canvas, Image, Picture, Rgb, View};
+use crate::canvas::{BLACK, Canvas, Image, Picture, Rgb, View, blend};
+use crate::glyphs::{FIELDS, HIGH, Set, WIDE};
+use crate::text::{self, Cell, Grid};
 
 /// Height of a letter in lines of the 400-line screen.
 const LINES: f32 = 30.0;
@@ -10,6 +12,11 @@ const SPACE: f32 = 16.0;
 const GAP: f32 = 2.0;
 /// Lines from one line of text to the next.
 const PITCH: f32 = 40.0;
+/// Pixels from a capital's head to its foot, and below that for p and y.
+const CAPITALS: f32 = 14.0;
+const BELOW: f32 = 4.0;
+/// Rows a pixel is high when it is a cell wide.
+const ROUND: f32 = 0.6;
 
 pub struct Font {
     sheet: Image,
@@ -83,6 +90,87 @@ impl Font {
             .zip(texts)
             .map(|(i, text)| (text, first + i as f32 * PITCH))
             .collect()
+    }
+
+    /// Cells per pixel of the letters so that `text` fits, with capitals of no
+    /// more than `most` rows.
+    pub fn scale(&self, grid: &Grid, text: &str, most: usize) -> f32 {
+        let wide = grid.cols as f32 * 0.96 / self.width(text);
+        wide.min(most as f32 / CAPITALS / ROUND)
+    }
+
+    /// Rows of a capital. Letters may stand taller than in the original, for
+    /// rows are few.
+    pub fn rows(&self, across: f32, most: usize) -> usize {
+        most.min((across * CAPITALS * ROUND * 1.5) as usize).max(1)
+    }
+
+    /// Writes a line from row `top` with capitals up to `most` rows high,
+    /// `across` cells to a pixel of the sheet, every letter built of itself.
+    /// Cells that a letter only touches get a character of `edges` that fits. Returns the rows used, with those below the line
+    /// for letters like p. A `top` below the window only measures.
+    pub fn build(
+        &self,
+        grid: &mut Grid,
+        text: &str,
+        top: usize,
+        (across, most): (f32, usize),
+        part: f32,
+        edges: &Set,
+    ) -> usize {
+        let rows = self.rows(across, most);
+        let below = if text.contains(['p', 'g', 'y']) {
+            (rows as f32 * BELOW / CAPITALS).ceil() as usize
+        } else {
+            0
+        };
+        // Whole cells from letter to letter, so that equal ones look equal.
+        let whole = |width: f32| ((width * across).round() as usize).max(1);
+        let measure = |c: char| self.letter(c).map_or(SPACE * 0.6, |(_, width)| width);
+        let gap = whole(GAP);
+        let sum: usize = text.chars().map(|c| whole(measure(c)) + gap).sum();
+        let mut left = grid.cols.saturating_sub(sum - gap) / 2;
+        for c in text.chars() {
+            let cols = whole(measure(c));
+            let from = left;
+            left += cols + gap;
+            let Some((start, width)) = self.letter(c) else {
+                continue;
+            };
+            for row in top..(top + rows + below).min(grid.rows) {
+                for col in from..(from + cols).min(grid.cols) {
+                    let cover: [f32; FIELDS] = std::array::from_fn(|i| {
+                        let (fx, fy) = ((i % WIDE) as f32 + 0.5, (i / WIDE) as f32 + 0.5);
+                        let u = ((col - from) as f32 + fx / WIDE as f32) / cols as f32;
+                        let v = ((row - top) as f32 + fy / HIGH as f32) / rows as f32;
+                        let [_, light, _] = self.sheet.sample(start + u * width, v * CAPITALS);
+                        f32::from(light) / 255.0
+                    });
+                    let share = cover.iter().sum::<f32>() / FIELDS as f32;
+                    if share < 0.2 {
+                        continue;
+                    }
+                    let old = grid.old(col, row).glyph;
+                    let (glyph, light) = if share > 0.4 {
+                        (c, 1.0)
+                    } else {
+                        (text::closest(&cover, edges, old).0.char, 0.6)
+                    };
+                    let paper = blend(grid.cells[row * grid.cols + col].paper, BLACK, part * 0.7);
+                    grid.set(
+                        col,
+                        row,
+                        Cell {
+                            glyph,
+                            ink: BLACK,
+                            paper,
+                        },
+                    );
+                    grid.light(col, row, glyph, blend(paper, [238, 242, 255], light * part));
+                }
+            }
+        }
+        rows + below
     }
 
     /// Lays lines of text over the picture, `part` of the way to full strength.

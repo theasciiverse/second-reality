@@ -1,10 +1,12 @@
 //! The title closes, a floor drops in, and two glass bodies bounce and turn.
 //! From GLENZ/MAIN.C, ZOOMER.C and VEC.ASM by Psi; floor by Pixel.
 
-use super::blast::{draw_picture, title};
-use super::{FRAMES, Part, sine};
+use super::blast::{FORMS, TONES, draw_picture, print_style, title};
+use super::{FRAMES, Kind, Look, Part, sine};
 use crate::canvas::{BLACK, Canvas, Image, Picture, Rgb, blend, vga};
+use crate::glyphs::{Set, dither};
 use crate::s3m::Score;
+use crate::text::{self, Cell, Edges, Grid, Window, brightness};
 
 /// Ticks of the music until the first body falls.
 const FALL: f64 = 333.0;
@@ -164,7 +166,38 @@ impl State {
     }
 }
 
+const LOOKS: [Look; 4] = [
+    (
+        Kind::First,
+        "Glass bodies: letters in front, and what is behind shines on their paper.",
+    ),
+    (
+        Kind::Second,
+        "Glass bodies: only edges, in Braille, the finest line a terminal has.",
+    ),
+    (
+        Kind::Mosaic,
+        "Glass bodies: Mosaic, blocks and wedges that follow every slope.",
+    ),
+    (
+        Kind::Blocks,
+        "Glass bodies: blocks, the picture of the first version.",
+    ),
+];
+/// Letters for the panes: the more light on one, the heavier.
+const PANES: &str = ".:;+=xoO0X#8";
+
 pub struct Glenz {
+    tones: Set,
+    forms: Set,
+    panes: Set,
+    /// Whether the canvas shows the bodies, and the colours of what is in
+    /// front and behind.
+    floating: bool,
+    /// Whether it shows the floor coming down.
+    falling: bool,
+    fronts: Vec<Rgb>,
+    behind: [Rgb; 16],
     title: Image,
     /// The title once its light colours turned grey.
     dimmed: Image,
@@ -213,6 +246,13 @@ impl Glenz {
             drop.push(place / 16);
         }
         Self {
+            tones: Set::ramp(TONES),
+            forms: Set::new(FORMS),
+            panes: Set::ramp(PANES),
+            floating: false,
+            falling: false,
+            fronts: Vec::new(),
+            behind: [BLACK; 16],
             title: title.rgb(),
             dimmed,
             floor: Picture::load(include_bytes!("../../data/floor.pic")),
@@ -255,6 +295,70 @@ impl Glenz {
         })
     }
 
+    /// The first body's front is ink, everything behind it paper. Where that
+    /// body is not, the second one's front is ink on its own back.
+    fn pane(&self, grid: &Grid, window: &Window, col: usize, row: usize, canvas: &Canvas) -> Cell {
+        let (mut paper, mut ink) = ([0u32; 3], [0u32; 3]);
+        let (mut count, mut inked) = (0, 0);
+        window.pixels(col, row, |_, at| {
+            let mark = canvas.marks[at];
+            let (face, behind) = (usize::from(mark >> 8), usize::from(mark & 15));
+            let (front, back) = match face {
+                0 if behind & 1 == 1 && canvas.kind == Kind::First => {
+                    (Some(self.behind[behind]), self.behind[behind & !1])
+                }
+                0 => (None, self.behind[behind]),
+                face => (Some(self.fronts[face]), self.behind[behind]),
+            };
+            count += 1;
+            for i in 0..3 {
+                paper[i] += u32::from(back[i]);
+            }
+            if let Some(front) = front {
+                inked += 1;
+                for i in 0..3 {
+                    ink[i] += u32::from(front[i]);
+                }
+            }
+        });
+        let paper = paper.map(|v| (v / count * 9 / 10) as u8);
+        // A letter covers little, so the pane tints the paper too, or a clear
+        // body would vanish before a red one.
+        let tint = if canvas.kind == Kind::First {
+            0.55
+        } else {
+            0.0
+        };
+        let paper = blend(paper, window.mean(col, row), tint);
+        let clear = Cell {
+            glyph: ' ',
+            ink: BLACK,
+            paper: if grid.plain() { BLACK } else { paper },
+        };
+        if inked * 2 < count || canvas.kind == Kind::Second {
+            return clear;
+        }
+        let ink = ink.map(|v| (v / inked) as u8);
+        let old = grid.old(col, row).glyph;
+        let glyph = self
+            .panes
+            .tone(brightness(ink) * 1.3, dither(col, row) * 0.2, old)
+            .char;
+        // Glass keeps its colour in the light: only the letters get heavier.
+        let most = ink.iter().copied().max().unwrap_or(1).max(1);
+        let gain = (f32::from(most) * 0.4 + 153.0) / f32::from(most);
+        let ink = ink.map(|v| (f32::from(v) * gain).min(255.0) as u8);
+        Cell {
+            glyph,
+            ink: if grid.plain() {
+                text::strength(ink)
+            } else {
+                ink
+            },
+            paper: clear.paper,
+        }
+    }
+
     fn draw_bodies(&mut self, canvas: &mut Canvas) {
         let state = self.state.clone();
         let frame = state.frame;
@@ -274,6 +378,7 @@ impl Glenz {
                 state.second_at,
             ),
         ];
+        let mut outline = Vec::new();
         for (which, (points, turn, size, at)) in bodies.into_iter().enumerate() {
             if size[0] <= 4 || (which == 1 && frame <= 800) {
                 continue;
@@ -297,6 +402,7 @@ impl Glenz {
                 let odd = i % 2 == 0;
                 let corners = [a, b, c].map(|p| view.at(p[0], p[1]));
                 let wide = canvas.w;
+                outline.push((which, front, corners));
                 if which == 0 && front {
                     let light = if state.bright {
                         (area / 256.0) as i32 + (area / 512.0) as i32
@@ -342,6 +448,35 @@ impl Glenz {
             .iter()
             .map(|front| back.map(|rgb| std::array::from_fn(|i| vga(front[i] + rgb[i] / 4))))
             .collect();
+        self.floating = true;
+        self.behind = plain;
+        self.fronts = colours.iter().map(|rgb| rgb.map(vga)).collect();
+        if canvas.letters() {
+            // Edges behind first: the last line drawn lies on top.
+            let depth = |which: usize, front: bool| match (which, front) {
+                (1, false) => 0,
+                (0, false) => 1,
+                (1, true) => 2,
+                _ => 3,
+            };
+            outline.sort_by_key(|(which, front, _)| depth(*which, *front));
+            let fade = fade as f32 / 64.0;
+            let numbers = [
+                [110, 30, 30],
+                [70, 90, 140],
+                [255, 120, 90],
+                [215, 230, 255],
+            ]
+            .map(|rgb| canvas.line_colour(blend(BLACK, rgb, fade)));
+            for (which, front, c) in outline {
+                if !front && canvas.kind == Kind::First {
+                    continue;
+                }
+                for i in 0..3 {
+                    canvas.line(c[i], c[(i + 1) % 3], numbers[depth(which, front)]);
+                }
+            }
+        }
         for y in 0..canvas.h {
             for x in 0..canvas.w {
                 let at = y * canvas.w + x;
@@ -352,6 +487,7 @@ impl Glenz {
                     0
                 };
                 let behind = usize::from((self.glass[at] | floor) & 15);
+                canvas.marks[at] = u16::from(self.face[at]) << 8 | behind as u16;
                 canvas.px[at] = match self.face[at] {
                     0 => plain[behind],
                     face => mixed[usize::from(face)][behind],
@@ -376,6 +512,8 @@ fn rotate(p: [f32; 3], turn: [i32; 2]) -> [f32; 3] {
 impl Part for Glenz {
     fn draw(&mut self, time: f64, canvas: &mut Canvas) {
         canvas.clear(BLACK);
+        self.floating = false;
+        self.falling = false;
         let picture = (time * FRAMES) as usize;
         let view = canvas.view(0.0, 200.0);
         if let Some(line) = self.closing.get(picture) {
@@ -396,6 +534,7 @@ impl Part for Glenz {
             return;
         }
         if time < self.fall {
+            self.falling = true;
             let step = (picture - self.closing.len()).min(self.drop.len() - 1);
             let place = self.drop[step];
             for y in 0..canvas.h {
@@ -414,5 +553,29 @@ impl Part for Glenz {
             self.state.step();
         }
         self.draw_bodies(canvas);
+    }
+
+    fn looks(&self) -> &'static [Look] {
+        &LOOKS
+    }
+
+    fn text(&mut self, canvas: &Canvas, grid: &mut Grid) {
+        if !self.floating {
+            let mut style = print_style(&self.tones, &self.forms);
+            if self.falling {
+                (style.edges, style.print, style.full) = (Edges::Tones, 2.0, 0.5);
+                (style.tones, style.paper) = (&self.panes, [0.8, 1.0]);
+            }
+            text::picture(grid, canvas, &style);
+            return;
+        }
+        let window = Window::new(canvas);
+        for row in 0..grid.rows {
+            for col in 0..grid.cols {
+                let cell = self.pane(grid, &window, col, row, canvas);
+                grid.set(col, row, cell);
+            }
+        }
+        text::dotted_lines(grid, canvas);
     }
 }

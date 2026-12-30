@@ -3,8 +3,39 @@
 
 use std::f64::consts::TAU;
 
-use super::{FRAMES, Part};
+use super::{FRAMES, Kind, Look, Part};
 use crate::canvas::{BLACK, Canvas, Rgb, vga};
+use crate::glyphs::Set;
+use crate::text::{self, Edges, Grid, Style, Window};
+
+const LOOKS: [Look; 4] = [
+    (
+        Kind::First,
+        "Plasma cube: an alphabet for every side, so you can tell them apart.",
+    ),
+    (
+        Kind::Second,
+        "Plasma cube: the four shades every terminal has, one grain for all sides.",
+    ),
+    (
+        Kind::Mosaic,
+        "Plasma cube: Mosaic, blocks and wedges that follow every slope.",
+    ),
+    (
+        Kind::Blocks,
+        "Plasma cube: blocks, the picture of the first version.",
+    ),
+];
+/// The alphabets of the sides: digits, signs, small letters, brackets, lines
+/// and capitals.
+const ALPHABETS: [&str; 6] = [
+    "1723546980",
+    " ·-~+=*%#&",
+    "rcvsuoeahdmg",
+    " '!/\\()[]{}$@",
+    " ·─│┌┴├┼╬",
+    "LTJCFSZAEUHDRNMB",
+];
 
 const CORNERS: [[f32; 3]; 8] = [
     [125.0, 125.0, 125.0],
@@ -76,6 +107,9 @@ const PATH: [[i16; 8]; 36] = {
 const REST: [i16; 8] = [0, 0, 500, 0, 0, 0, 256, 512];
 
 pub struct Cube {
+    alphabets: [Set; 6],
+    shades: Set,
+    strokes: Set,
     weights: Vec<f32>,
     wave: Vec<f32>,
     colours: [Vec<[f32; 3]>; 3],
@@ -95,6 +129,9 @@ impl Cube {
                 .collect()
         };
         Self {
+            alphabets: ALPHABETS.map(Set::ramp),
+            shades: Set::ramp(" ░▒▓█"),
+            strokes: Set::new("/\\|-_"),
             weights,
             wave: (0..1536)
                 .map(|a| ((f64::from(a) / 1024.0 * 2.0 * TAU).sin() * 127.0).trunc() as f32)
@@ -167,7 +204,9 @@ impl Part for Cube {
         let shift = (picture as usize + 1) & 63;
         let wide = canvas.w;
         let mut px = std::mem::take(&mut canvas.px);
-        for (side, colours) in SIDES {
+        let mut marks = std::mem::take(&mut canvas.marks);
+        let mut outline = Vec::new();
+        for (number, (side, colours)) in SIDES.into_iter().enumerate() {
             let [a, b, c, _] = side.map(|i| corners[i]);
             let edge = |to: [f32; 3]| std::array::from_fn(|i| to[i] - a[i]);
             let normal = cross(edge(b), edge(c));
@@ -186,7 +225,9 @@ impl Part for Cube {
                     (y * 142.0 / z + 66.0) * 200.0 / 134.0,
                 )
             });
+            outline.push(flat);
             canvas.scan(&flat, |line, from, to| {
+                marks[line * wide + from..line * wide + to].fill(number as u16 + 1);
                 let y = line as f32 + 0.5;
                 // The texture runs evenly along the edges and across the line.
                 let mut ends = [(f32::MAX, [0.0; 2]), (f32::MIN, [0.0; 2])];
@@ -216,5 +257,46 @@ impl Part for Cube {
             });
         }
         canvas.px = px;
+        canvas.marks = marks;
+        if canvas.letters() {
+            let colour = canvas.line_colour([235, 235, 245]);
+            for flat in outline {
+                for i in 0..4 {
+                    canvas.line(flat[i], flat[(i + 1) % 4], colour);
+                }
+            }
+        }
+    }
+
+    fn looks(&self) -> &'static [Look] {
+        &LOOKS
+    }
+
+    fn text(&mut self, canvas: &Canvas, grid: &mut Grid) {
+        let window = Window::new(canvas);
+        for row in 0..grid.rows {
+            for col in 0..grid.cols {
+                let (part, side) = window.mark(col, row);
+                if part < 0.4 {
+                    grid.set(col, row, text::EMPTY);
+                    continue;
+                }
+                let tones = match canvas.kind {
+                    Kind::First => &self.alphabets[usize::from(side) - 1],
+                    _ => &self.shades,
+                };
+                let style = Style {
+                    tones,
+                    edges: Edges::Tones,
+                    paper: [0.35, 0.6],
+                    print: 2.0,
+                    full: 0.8,
+                    dither: 0.8,
+                    edge: 1.0,
+                };
+                text::picture_cell(grid, &window, col, row, &style);
+            }
+        }
+        text::lines(grid, canvas, &self.strokes);
     }
 }

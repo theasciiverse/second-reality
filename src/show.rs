@@ -3,6 +3,8 @@
 use std::sync::OnceLock;
 
 use crate::canvas::Canvas;
+use crate::cells;
+use crate::mosaic;
 use crate::parts::blast::Blast;
 use crate::parts::city::City;
 use crate::parts::cube::Cube;
@@ -12,8 +14,9 @@ use crate::parts::plasma::Plasma;
 use crate::parts::ships::Ships;
 use crate::parts::titles::Titles;
 use crate::parts::tunnel::Tunnel;
-use crate::parts::{FRAMES, Part, blast, ending, tunnel};
+use crate::parts::{FRAMES, Kind, Part, blast, ending, tunnel};
 use crate::s3m::{Module, Player, Position, RATE, Score};
+use crate::text::Grid;
 
 /// The two modules: the opening, city and end by Skaven, the rest by Purple
 /// Motion.
@@ -43,6 +46,8 @@ pub struct Entry {
     stretch: usize,
     begin: f64,
     part: Box<dyn Part>,
+    /// The chosen look.
+    look: usize,
 }
 
 pub struct Show {
@@ -111,6 +116,7 @@ impl Show {
                     stretch,
                     begin,
                     part,
+                    look: 0,
                 })
                 .collect(),
             stretches,
@@ -131,7 +137,45 @@ impl Show {
         let current = self.current(time);
         let entry = &mut self.entries[current];
         let start = self.stretches[entry.stretch].start + entry.begin;
+        canvas.kind = entry.part.looks()[entry.look].0;
         entry.part.draw((time - start).max(0.0), canvas);
+    }
+
+    /// Draws the picture at `time` and puts it into characters.
+    pub fn picture(&mut self, time: f64, canvas: &mut Canvas, grid: &mut Grid) {
+        self.draw(time, canvas);
+        self.put(self.current(time), canvas, grid);
+        grid.settle();
+    }
+
+    /// Puts what part `current` has drawn into characters.
+    pub fn put(&mut self, current: usize, canvas: &Canvas, grid: &mut Grid) {
+        match canvas.kind {
+            Kind::Mosaic => mosaic::picture(grid, canvas),
+            Kind::Blocks => cells::blocks(canvas, grid),
+            _ => self.entries[current].part.text(canvas, grid),
+        }
+    }
+
+    /// Chooses a look for every part that has it.
+    pub fn set_looks(&mut self, kind: Kind) {
+        for entry in &mut self.entries {
+            let looks = entry.part.looks();
+            entry.look = looks.iter().position(|look| look.0 == kind).unwrap_or(0);
+        }
+    }
+
+    /// The next look of the part at `time`.
+    pub fn turn_look(&mut self, time: f64) {
+        let current = self.current(time);
+        let entry = &mut self.entries[current];
+        entry.look = (entry.look + 1) % entry.part.looks().len();
+    }
+
+    /// What the part at `time` is made of, and why.
+    pub fn line(&self, time: f64) -> &'static str {
+        let entry = &self.entries[self.current(time)];
+        entry.part.looks()[entry.look].1
     }
 
     pub fn position(&self, time: f64) -> (usize, Position) {

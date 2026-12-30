@@ -7,7 +7,11 @@ and a flight through a city, in time with the original music.
 This is an early version with nine parts. They are drawn live from the
 original's formulas, data and timing.
 
-![The glass bodies](screenshots/4-glass-bodies.png)
+This is the version made of text: every part has a way of its own to be made
+of characters, in the spirit of BB and cacademo. DESIGN.md says which and why.
+Press `t` to see a part in another technique and `i` to read what you see.
+
+![City, the first version and this one](screenshots/8-city.png)
 
 ## Start
 
@@ -15,7 +19,13 @@ original's formulas, data and timing.
 
 It needs Rust and a terminal of at least 80 by 24 characters; a larger window
 shows more detail. Full colour is used when the terminal reports it, otherwise
-256 colours. `--help` lists the options.
+256 colours; `--colours none` or `NO_COLOR` plays it in dim, normal and bold.
+`--help` lists the options.
+
+Some edges use wedges and sextants, which not every font has. They are used
+when the terminal is known to draw them; `--font-test` shows a hill that is
+smooth if yours does, and `--mosaic on` or `--mosaic off` decides. Without
+them quarter blocks take their place.
 
 | Key | |
 | --- | --- |
@@ -23,6 +33,8 @@ shows more detail. Full colour is used when the terminal reports it, otherwise
 | left, right | other part |
 | Tab | list of parts |
 | 1 to 9 | start a part |
+| t | the next technique for this part |
+| i | one line on what it is made of, and why; again to hide it |
 | m | sound on or off |
 | q | quit |
 
@@ -34,7 +46,7 @@ the folder for temporary files.
 In the order of the demo, with roughly the length each has there. The last column is
 an estimate, and for the parts that are in, what the pictures show.
 
-| Part | Length | What it is | In characters | Work | Look |
+| Part | Length | What it is | In blocks, the first version | Work | Look |
 | --- | --- | --- | --- | --- | --- |
 | **Titles** | 94 s | Names over a scrolling horizon | Blocks, every star one block | in | good, text large in small windows |
 | **Ships** | 10 s | Polygon ships fly over | Blocks | in | good |
@@ -77,4 +89,5 @@ the MIT License.
 
 `tools/convert.py <original's folder> data` makes the data files from the
 original's source. `tools/try.py` runs the program in a pseudo terminal and
-checks it without sound.
+checks it without sound. `tools/glyphs.py` measures the characters in usual
+fonts, and `tools/screenshots.py` draws the comparisons.

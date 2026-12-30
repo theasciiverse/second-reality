@@ -2,9 +2,13 @@
 //! PAM/OUTTAA.C (Trug, Wildfire) and BEG/BEG.C; picture by Pixel.
 
 use super::titles::Horizon;
-use super::{FRAMES, Part};
+use super::{FRAMES, Kind, Look, Part};
 use crate::canvas::{Canvas, Image, Picture, Rgb, View, WHITE, vga};
+use crate::cells::Colours;
+use crate::glyphs::Set;
+use crate::mosaic;
 use crate::scene::{BOTTOM, TOP};
+use crate::text::{self, Edges, Grid, Style};
 
 const STEP: f64 = 4.0 / FRAMES;
 const STEPS: usize = 45;
@@ -19,7 +23,30 @@ const FADE: f64 = 128.0 / FRAMES;
 /// Seconds from the blast to the finished title.
 pub const LENGTH: f64 = STEPS as f64 * STEP + WHITE_TIME + FADE;
 
+const LOOKS: [Look; 4] = [
+    (
+        Kind::First,
+        "Explosion: characters by weight, as in AAlib, because fire is all light.",
+    ),
+    (
+        Kind::Second,
+        "Explosion: the same without colour, the way BB did it in 1997.",
+    ),
+    (
+        Kind::Mosaic,
+        "Explosion: Mosaic, blocks and wedges by form; fire turns to patches.",
+    ),
+    (
+        Kind::Blocks,
+        "Explosion: blocks, the picture of the first version.",
+    ),
+];
+
 pub struct Blast {
+    /// The canvas shows the film, not the title.
+    film: bool,
+    tones: Set,
+    shapes: Set,
     palette: Vec<Rgb>,
     picture: Image,
     done: usize,
@@ -45,6 +72,9 @@ impl Blast {
                 px: vec![palette[0]; 64_000],
             },
             palette,
+            tones: Set::ramp(TONES),
+            shapes: Set::new(FORMS),
+            film: false,
             done: 0,
             at: 0,
             title: title().rgb(),
@@ -75,6 +105,22 @@ impl Blast {
     }
 }
 
+pub const TONES: &str = " .-:~;!+=ixoeaXw#8W@";
+pub const FORMS: &str = "LJ7TFVY^v/\\|-_=~\"'`,.:;!()<>[]MW#8";
+
+/// The title: print on white paper.
+pub fn print_style<'a>(tones: &'a Set, shapes: &'a Set) -> Style<'a> {
+    Style {
+        tones,
+        edges: Edges::Forms(shapes),
+        paper: [0.3, 0.7],
+        print: 0.2,
+        full: 0.6,
+        dither: 1.0,
+        edge: 0.2,
+    }
+}
+
 pub fn title() -> Picture {
     Picture::load(include_bytes!("../../data/title.pic"))
 }
@@ -92,6 +138,7 @@ fn place_picture(image: &Image, view: View, canvas: &mut Canvas) {
 impl Part for Blast {
     fn draw(&mut self, time: f64, canvas: &mut Canvas) {
         canvas.clear(WHITE);
+        self.film = false;
         let step = (time / STEP) as usize + 1;
         if step <= STEPS {
             let wanted = step.min(PICTURES);
@@ -102,6 +149,7 @@ impl Part for Blast {
             while self.done < wanted {
                 self.next();
             }
+            self.film = true;
             // The film has the borders of the ships' picture, but no stars.
             place_picture(&self.picture, canvas.view(TOP, BOTTOM), canvas);
             self.horizon.draw_stars(canvas, 320.0, 24);
@@ -113,5 +161,28 @@ impl Part for Blast {
             draw_picture(&self.title, canvas);
             canvas.fade(WHITE, 1.0 - (t / FADE) as f32);
         }
+    }
+
+    fn looks(&self) -> &'static [Look] {
+        &LOOKS
+    }
+
+    fn text(&mut self, canvas: &Canvas, grid: &mut Grid) {
+        let colours = grid.colours;
+        if canvas.kind == Kind::Second {
+            grid.colours = Colours::None;
+        }
+        let mut style = print_style(&self.tones, &self.shapes);
+        if self.film {
+            // Fire and smoke have no edges, and fade into the white by themselves.
+            (style.edges, style.print, style.paper) = (Edges::Tones, 2.0, [0.3, 1.0]);
+        } else if canvas.kind == Kind::First && !grid.plain() {
+            // The logo and the demon are too fine for letters.
+            mosaic::picture(grid, canvas);
+            return;
+        }
+        text::picture(grid, canvas, &style);
+        text::stars(grid, canvas);
+        grid.colours = colours;
     }
 }

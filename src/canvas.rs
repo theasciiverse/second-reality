@@ -1,6 +1,8 @@
 //! The picture a part of the demo draws into: square pixels, several of them
 //! under every block of a terminal cell, so edges come out smooth.
 
+use crate::parts::Kind;
+
 pub type Rgb = [u8; 3];
 
 pub const BLACK: Rgb = [0; 3];
@@ -66,6 +68,13 @@ pub struct Canvas {
     pub dots: bool,
     pub cols: usize,
     pub rows: usize,
+    pub kind: Kind,
+    /// For looks made of characters: what a pixel belongs to (0: nothing in particular), lines
+    /// as the number of their colour, and stars.
+    pub marks: Vec<u16>,
+    pub lines: Vec<u8>,
+    pub line_colours: Vec<Rgb>,
+    pub stars: Vec<(f32, f32, Rgb)>,
 }
 
 impl Canvas {
@@ -80,12 +89,53 @@ impl Canvas {
             dots: false,
             cols,
             rows,
+            kind: Kind::First,
+            marks: vec![0; w * h],
+            lines: vec![0; w * h],
+            line_colours: Vec::new(),
+            stars: Vec::new(),
         }
     }
 
     pub fn clear(&mut self, colour: Rgb) {
         self.dots = false;
         self.px.fill(colour);
+        self.marks.fill(0);
+        self.lines.fill(0);
+        self.line_colours.clear();
+        self.stars.clear();
+    }
+
+    /// Canvas pixels across and down in a cell.
+    pub fn cell(&self) -> (usize, usize) {
+        (self.w / self.cols, self.h / self.rows)
+    }
+
+    /// Whether the part's own letters will be made of the picture.
+    pub fn letters(&self) -> bool {
+        matches!(self.kind, Kind::First | Kind::Second)
+    }
+
+    /// The number of a colour for `line`.
+    pub fn line_colour(&mut self, colour: Rgb) -> u8 {
+        self.line_colours.push(colour);
+        self.line_colours.len().min(255) as u8
+    }
+
+    /// A line for the looks made of characters.
+    pub fn line(&mut self, a: [f32; 2], b: [f32; 2], colour: u8) {
+        let long = (b[0] - a[0]).abs().max((b[1] - a[1]).abs());
+        if long.is_nan() || long >= 100_000.0 {
+            return;
+        }
+        for i in 0..=long as usize {
+            let part = i as f32 / long.max(1.0);
+            let x = a[0] + (b[0] - a[0]) * part;
+            let y = a[1] + (b[1] - a[1]) * part;
+            if x >= 0.0 && y >= 0.0 && (x as usize) < self.w && (y as usize) < self.h {
+                self.lines[y as usize * self.w + x as usize] = colour;
+            }
+        }
     }
 
     /// Shows the original's lines `top` to `bottom` as large as they fit.

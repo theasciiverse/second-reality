@@ -3,9 +3,11 @@
 
 use std::f64::consts::TAU;
 
-use super::{FRAMES, Part};
-use crate::canvas::{BLACK, Canvas, Rgb, WHITE, vga};
+use super::{FRAMES, Kind, Look, Part};
+use crate::canvas::{BLACK, Canvas, Rgb, WHITE, blend, vga};
+use crate::glyphs::{Set, dither};
 use crate::s3m::Score;
+use crate::text::{self, Cell, Grid, brightness};
 
 /// Lines of the 400-line screen that the plasma fills.
 const LINES: f32 = 280.0;
@@ -23,7 +25,36 @@ const STARTS: [[i32; 8]; LOOKS] = [
 ];
 const SPEEDS: [i32; 8] = [-1, -2, 2, 3, -3, -2, 1, 2];
 
+const TELL: [Look; 3] = [
+    (
+        Kind::First,
+        "Plasma: two in one, the paper and the letters that flow over it.",
+    ),
+    (
+        Kind::Second,
+        "Plasma: both added up, in the four shades every terminal has.",
+    ),
+    (
+        Kind::Blocks,
+        "Plasma: blocks, the picture of the first version.",
+    ),
+];
+/// A set of characters for each look of the music.
+const FLOWS: [&str; LOOKS] = [" .:~=+*oxXO8#", " '-~/<vYVXHN", " .:;!|/([{IHM"];
+
+/// The state of one picture.
+#[derive(Clone, Copy)]
+struct Now {
+    look: usize,
+    phase: [i32; 8],
+    shift: f32,
+    fade: (Rgb, f32),
+}
+
 pub struct Plasma {
+    flows: [Set; LOOKS],
+    shades: Set,
+    now: Option<Now>,
     colour: Vec<u8>,
     slow: Vec<i32>,
     wide: Vec<i32>,
@@ -82,6 +113,9 @@ fn looks() -> [Vec<Rgb>; LOOKS] {
 impl Plasma {
     pub fn new(score: &Score) -> Self {
         Self {
+            flows: FLOWS.map(Set::ramp),
+            shades: Set::ramp(" ░▒▓█"),
+            now: None,
             colour: wave([(6.0, 5.0), (21.0, 4.0)], 1.0)
                 .iter()
                 .map(|v| *v as u8)
@@ -105,9 +139,8 @@ impl Plasma {
     }
 }
 
-impl Part for Plasma {
-    fn draw(&mut self, time: f64, canvas: &mut Canvas) {
-        canvas.clear(BLACK);
+impl Plasma {
+    fn at(&self, time: f64) -> Option<Now> {
         let drop = DROP / FRAMES;
         let look = self
             .changes
@@ -115,7 +148,7 @@ impl Part for Plasma {
             .filter(|change| time >= **change + drop)
             .count();
         if look >= LOOKS {
-            return;
+            return None;
         }
         let start = if look == 0 {
             0.0
@@ -123,32 +156,147 @@ impl Part for Plasma {
             self.changes[look - 1] + drop
         };
         let since = (time - start) * FRAMES;
-        let phase: [i32; 8] = std::array::from_fn(|i| {
-            (STARTS[look][i] + (f64::from(SPEEDS[i]) * since) as i32) & 4095
-        });
         let fallen = ((time - self.changes[look]) * FRAMES).max(0.0) as f32;
-        let shift = fallen * fallen / 4.0 * 43.0 / 128.0;
+        Some(Now {
+            look,
+            phase: std::array::from_fn(|i| {
+                (STARTS[look][i] + (f64::from(SPEEDS[i]) * since) as i32) & 4095
+            }),
+            shift: fallen * fallen / 4.0 * 43.0 / 128.0,
+            fade: if look == 0 {
+                (WHITE, 1.0 - (since / 128.0) as f32)
+            } else {
+                (BLACK, 1.0 - (since / 32.0) as f32)
+            },
+        })
+    }
+
+    /// The colours of both plasmas at a place of the canvas.
+    fn colours(&self, now: &Now, canvas: &Canvas, x: f32, y: f32) -> Option<[Rgb; 2]> {
         let line_height = canvas.h as f32 / LINES;
         // Four pixels of 320 across are a column; a line is 0.6 pixels high.
         let column_width = line_height / 0.6 * 4.0;
-        let colours = &self.looks[look];
-        for y in 0..canvas.h {
-            let line = (y as f32 + 0.5) / line_height - shift;
-            if line < 0.0 {
-                continue;
-            }
-            for x in 0..canvas.w {
-                let column = (x as f32 + 0.5 - canvas.w as f32 / 2.0) / column_width + 42.0;
-                let one = colours[usize::from(self.value(&phase, 0, column, line))];
-                let two = colours[usize::from(self.value(&phase, 4, column, line))];
-                canvas.px[y * canvas.w + x] =
-                    std::array::from_fn(|i| ((u16::from(one[i]) + u16::from(two[i])) / 2) as u8);
+        let line = y / line_height - now.shift;
+        let column = (x - canvas.w as f32 / 2.0) / column_width + 42.0;
+        (line >= 0.0).then(|| {
+            [0, 4].map(|first| {
+                self.looks[now.look][usize::from(self.value(&now.phase, first, column, line))]
+            })
+        })
+    }
+
+    /// One plasma is the paper, the other the ink; its light also picks the
+    /// character.
+    fn flow(&self, now: &Now, canvas: &Canvas, grid: &mut Grid) {
+        let (wide, high) = canvas.cell();
+        for row in 0..grid.rows {
+            for col in 0..grid.cols {
+                let (mut one, mut two) = ([0u32; 3], [0u32; 3]);
+                let mut found = 0;
+                for (dx, dy) in [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)] {
+                    let x = (col as f32 + dx) * wide as f32;
+                    let y = (row as f32 + dy) * high as f32;
+                    if let Some([a, b]) = self.colours(now, canvas, x, y) {
+                        found += 1;
+                        for i in 0..3 {
+                            one[i] += u32::from(a[i]);
+                            two[i] += u32::from(b[i]);
+                        }
+                    }
+                }
+                if found < 2 {
+                    grid.set(col, row, text::EMPTY);
+                    continue;
+                }
+                let one = one.map(|v| (v / found) as u8);
+                let two = two.map(|v| (v / found) as u8);
+                let old = grid.old(col, row).glyph;
+                let light = two.iter().copied().max().unwrap_or(0);
+                let glyph = self.flows[now.look].tone(
+                    f32::from(light) / 255.0,
+                    dither(col, row) * 0.8,
+                    old,
+                );
+                let (to, part) = now.fade;
+                let cell = if grid.plain() {
+                    Cell {
+                        glyph: glyph.char,
+                        ink: text::strength(one.map(|v| v.max(60))),
+                        paper: BLACK,
+                    }
+                } else {
+                    let ink = two.map(|v| v.saturating_add(60));
+                    let paper = blend(BLACK, one, 0.62);
+                    Cell {
+                        glyph: glyph.char,
+                        ink: blend(ink, to, part),
+                        paper: blend(paper, to, part),
+                    }
+                };
+                grid.set(col, row, cell);
             }
         }
-        if look == 0 {
-            canvas.fade(WHITE, 1.0 - (since / 128.0) as f32);
-        } else {
-            canvas.fade(BLACK, 1.0 - (since / 32.0) as f32);
+    }
+
+    /// The canvas in shades: ink at full strength, the shade gives the light.
+    fn shade(&self, canvas: &Canvas, grid: &mut Grid) {
+        let window = text::Window::new(canvas);
+        for row in 0..grid.rows {
+            for col in 0..grid.cols {
+                let colour = window.mean(col, row);
+                let most = colour.iter().copied().max().unwrap_or(0);
+                let light = if grid.plain() {
+                    brightness(colour) * 1.5
+                } else {
+                    f32::from(most) / 255.0
+                };
+                let old = grid.old(col, row).glyph;
+                let glyph = self.shades.tone(light, dither(col, row), old);
+                let gain = 255.0 / f32::from(most.max(1));
+                let ink = colour.map(|v| (f32::from(v) * gain) as u8);
+                let cell = Cell {
+                    glyph: glyph.char,
+                    ink: if grid.plain() { text::NORMAL } else { ink },
+                    paper: BLACK,
+                };
+                grid.set(col, row, cell);
+            }
+        }
+    }
+}
+
+impl Part for Plasma {
+    fn draw(&mut self, time: f64, canvas: &mut Canvas) {
+        canvas.clear(BLACK);
+        self.now = self.at(time);
+        let Some(now) = self.now else {
+            return;
+        };
+        if canvas.kind == Kind::First {
+            // The characters are made straight from the formulas.
+            return;
+        }
+        for y in 0..canvas.h {
+            for x in 0..canvas.w {
+                let colours = self.colours(&now, canvas, x as f32 + 0.5, y as f32 + 0.5);
+                if let Some([one, two]) = colours {
+                    canvas.px[y * canvas.w + x] = std::array::from_fn(|i| {
+                        ((u16::from(one[i]) + u16::from(two[i])) / 2) as u8
+                    });
+                }
+            }
+        }
+        canvas.fade(now.fade.0, now.fade.1);
+    }
+
+    fn looks(&self) -> &'static [Look] {
+        &TELL
+    }
+
+    fn text(&mut self, canvas: &Canvas, grid: &mut Grid) {
+        match self.now {
+            Some(now) if canvas.kind == Kind::First => self.flow(&now, canvas, grid),
+            _ => self.shade(canvas, grid),
         }
     }
 }

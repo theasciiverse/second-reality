@@ -111,6 +111,12 @@ def checks(program):
         places = [tuple(map(int, p)) for p in re.findall(rb"\x1b\[(\d+);(\d+)H", run.out)]
         inside = all(r <= rows and c <= cols for r, c in places[len(places) // 2:])
         check(f"{cols}x{rows}", f"window {cols}x{rows}" in run.text() and inside)
+    looks = run.text().count("look:")
+    run.key("t", 0.6)
+    check("t changes the technique", run.text().count("look:") == looks + 1)
+    run.key("i", 0.6)
+    check("i says what it is", b"City:" in run.out)
+    run.key("i", 0.3)
     run.key("m")
     run.key("zZ\x1b[Zx")
     check("keys are logged", "input Key" in run.text())
@@ -131,6 +137,23 @@ def checks(program):
     check("256 colours", b"8;5;" in run.out and b"8;2;" not in run.out)
     run.key("q", 0)
     run.end()
+    run = Run(program, [*quiet, "--colours", "none", "--part", "8"])
+    run.read(8)
+    check("no colour", b"8;5;" not in run.out and b"8;2;" not in run.out and len(run.out) > 5000)
+    run.key("q", 0)
+    left_well("no colour", run, run.end())
+    # The terminal window is closed: the pseudo terminal goes away.
+    run = Run(program, quiet)
+    run.read(0.8)
+    os.close(run.fd)
+    stop, gone = time.time() + 3, False
+    while not gone and time.time() < stop:
+        time.sleep(0.05)
+        gone = os.waitpid(run.pid, os.WNOHANG)[0] != 0
+    check("a closed terminal ends it", gone)
+    if not gone:
+        os.kill(run.pid, signal.SIGKILL)
+        os.waitpid(run.pid, 0)
     # The end of the show, from the last part.
     run = Run(program, [*quiet, "--part", "9"])
     run.read(9.8)

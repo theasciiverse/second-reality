@@ -1,11 +1,13 @@
 //! Cards on black, then the credits over a slow view of a moonlit horizon.
 //! From ALKU/MAIN.C; picture by Marvel, music by Skaven, code by Wildfire.
 
-use super::{FRAMES, Part};
-use crate::canvas::{BLACK, Canvas, Image, Picture, Rgb};
+use super::{FRAMES, Kind, Look, Part};
+use crate::canvas::{BLACK, Canvas, Image, Picture, Rgb, WHITE, blend};
 use crate::font::{Font, Line};
+use crate::glyphs::Set;
 use crate::s3m::Score;
 use crate::scene::{BOTTOM, TOP};
+use crate::text::{self, Edges, Grid, Style};
 
 const FADE: f64 = 64.0 / FRAMES;
 const CARD: f64 = 300.0 / FRAMES;
@@ -39,7 +41,61 @@ const CREDITS: [&[Line]; 4] = [
     ],
 ];
 
+const LOOKS: [Look; 3] = [
+    (
+        Kind::First,
+        "Titles: big letters built of themselves, for letters are what we have.",
+    ),
+    (
+        Kind::Second,
+        "Titles: plain type, the way a terminal writes by itself.",
+    ),
+    (
+        Kind::Blocks,
+        "Titles: blocks, the picture of the first version.",
+    ),
+];
+
+/// Lines of text on screen now, with their strength.
+type Standing = Option<(&'static [Line], &'static [Built], f32)>;
+
+/// The cards and credits for the look made of letters.
+const BUILT: [&[Built]; 6] = [
+    &[
+        Built::Type("A"),
+        Built::Letters("Future Crew"),
+        Built::Type("Production"),
+    ],
+    &[
+        Built::Type("First Presented at"),
+        Built::Letters("Assembly 93"),
+    ],
+    &[
+        Built::Type("Graphics"),
+        Built::Letters("Marvel"),
+        Built::Letters("Pixel"),
+    ],
+    &[
+        Built::Type("Music"),
+        Built::Letters("Purple Motion"),
+        Built::Letters("Skaven"),
+    ],
+    &[
+        Built::Type("Code"),
+        Built::Letters("Psi"),
+        Built::Letters("Trug"),
+        Built::Letters("Wildfire"),
+    ],
+    &[
+        Built::Type("Additional Design"),
+        Built::Letters("Abyss"),
+        Built::Letters("Gore"),
+    ],
+];
+
 pub struct Titles {
+    standing: Standing,
+    night: Night,
     horizon: Horizon,
     font: Font,
     cards: [f64; 2],
@@ -51,6 +107,8 @@ impl Titles {
     pub fn new(score: &Score) -> Self {
         let picture = Picture::load(include_bytes!("../../data/horizon.pic"));
         Self {
+            standing: None,
+            night: Night::new(),
             font: Font::new([1, 2, 3].map(|i| picture.colour(i))),
             horizon: Horizon::new(&picture),
             cards: [score.time_of(2, 1), score.time_of(3, 1)],
@@ -77,19 +135,175 @@ impl Part for Titles {
         let view = canvas.view(TOP, BOTTOM);
         let t = time - self.scroll;
         if t >= 0.0 {
-            let x0 = (t * FRAMES / SLOWNESS).min(320.0) as f32;
+            let mut x0 = (t * FRAMES / SLOWNESS).min(320.0) as f32;
+            if canvas.letters() {
+                // Whole cells, as text scrolls: every character keeps its form.
+                let step = canvas.cell().0 as f32 / view.sx;
+                x0 = (x0 / step).round() * step;
+            }
             self.horizon.draw(canvas, x0);
             canvas.fade(BLACK, 1.0 - (t / PICTURE_FADE) as f32);
         }
-        for (lines, start) in CARDS.iter().zip(self.cards) {
-            self.font
-                .draw(canvas, view, lines, strength(time, start, CARD));
-        }
-        for (lines, start) in CREDITS.iter().zip(self.credits) {
-            self.font
-                .draw(canvas, view, lines, strength(time, start, CREDIT));
+        self.standing = None;
+        let cards = CARDS.iter().zip(self.cards).map(|c| (c, CARD));
+        let credits = CREDITS.iter().zip(self.credits).map(|c| (c, CREDIT));
+        for (((lines, start), hold), built) in cards.chain(credits).zip(BUILT) {
+            let part = strength(time, start, hold);
+            if part <= 0.0 {
+                continue;
+            }
+            self.standing = Some((lines, built, part));
+            if !canvas.letters() {
+                self.font.draw(canvas, view, lines, part);
+            }
         }
     }
+
+    fn looks(&self) -> &'static [Look] {
+        &LOOKS
+    }
+
+    fn text(&mut self, canvas: &Canvas, grid: &mut Grid) {
+        self.night.draw(grid, canvas);
+        let Some((lines, built, part)) = self.standing else {
+            return;
+        };
+        if canvas.kind == Kind::Second {
+            type_lines(grid, lines, part);
+        } else {
+            self.night.build(&self.font, grid, built, part);
+        }
+    }
+}
+
+/// Writes the lines in the middle.
+pub fn type_lines(grid: &mut Grid, lines: &[Line], part: f32) {
+    let pitch = if grid.rows >= 40 { 4 } else { 3 };
+    let high = (lines.len() - 1) * pitch + 1;
+    for (i, (text, _)) in lines.iter().enumerate() {
+        let row = grid.rows.saturating_sub(high) / 2 + i * pitch;
+        type_line(grid, text, row, part);
+    }
+}
+
+/// Writes a line in the middle of a row, its letters set apart.
+fn type_line(grid: &mut Grid, text: &str, row: usize, part: f32) {
+    let wide = text.chars().count() * 2 - 1;
+    let (step, wide) = if wide <= grid.cols {
+        (2, wide)
+    } else {
+        (1, wide / 2 + 1)
+    };
+    let from = grid.cols.saturating_sub(wide) / 2;
+    if row < grid.rows {
+        // No stars between the letters.
+        for col in from.saturating_sub(1)..(from + wide + 1).min(grid.cols) {
+            grid.cells[row * grid.cols + col].glyph = ' ';
+        }
+    }
+    for (n, glyph) in text.chars().enumerate() {
+        let col = from + n * step;
+        if glyph != ' ' && col < grid.cols && row < grid.rows {
+            let paper = grid.cells[row * grid.cols + col].paper;
+            grid.light(col, row, glyph, blend(paper, WHITE, part));
+        }
+    }
+}
+
+/// Letters built of letters need this many rows to be read.
+const LEAST_ROWS: usize = 6;
+
+/// The night picture in characters, for the titles and the ships.
+pub struct Night {
+    tones: Set,
+    corners: Set,
+}
+
+impl Night {
+    pub fn new() -> Self {
+        Self {
+            tones: Set::ramp(" .:-=+*%#"),
+            corners: Set::new("dbqpPYL7JTV^/\\|-_\"',."),
+        }
+    }
+
+    pub fn style(&self) -> Style<'_> {
+        Style {
+            tones: &self.tones,
+            edges: Edges::Tones,
+            paper: [0.45, 1.0],
+            print: 2.0,
+            full: 0.33,
+            dither: 0.8,
+            edge: 1.0,
+        }
+    }
+
+    pub fn draw(&self, grid: &mut Grid, canvas: &Canvas) {
+        text::picture(grid, canvas, &self.style());
+        text::stars(grid, canvas);
+    }
+
+    /// The lines in the middle: names in letters as large as fit, what comes
+    /// before or after them in plain type.
+    pub fn build(&self, font: &Font, grid: &mut Grid, lines: &[Built], part: f32) {
+        let small = lines
+            .iter()
+            .filter(|line| matches!(line, Built::Type(_)))
+            .count();
+        let large = (lines.len() - small).max(1);
+        let gap = usize::from(grid.rows >= 28);
+        let free = (grid.rows * 9 / 10).saturating_sub(small * 2 + large * gap);
+        let most = (free / large).clamp(1, (grid.rows / 4).max(6));
+        let across = lines
+            .iter()
+            .filter_map(|line| match line {
+                Built::Letters(text) => Some(font.scale(grid, text, most)),
+                Built::Type(_) => None,
+            })
+            .fold(f32::MAX, f32::min);
+        if font.rows(across, most) < LEAST_ROWS {
+            for (i, line) in lines.iter().enumerate() {
+                let (Built::Type(text) | Built::Letters(text)) = line;
+                let row = (grid.rows + 1).saturating_sub(lines.len() * 3) / 2 + i * 3;
+                type_line(grid, text, row, part);
+            }
+            return;
+        }
+        // First only measure, then write.
+        let mut high = 0;
+        for write in [false, true] {
+            let mut row = if write {
+                grid.rows.saturating_sub(high) / 2
+            } else {
+                0
+            };
+            let first = row;
+            for line in lines {
+                match line {
+                    Built::Type(text) => {
+                        if write {
+                            type_line(grid, text, row, part);
+                        }
+                        row += 2;
+                    }
+                    Built::Letters(text) => {
+                        let strength = if write { part } else { 0.0 };
+                        let top = if write { row } else { grid.rows };
+                        row += font.build(grid, text, top, (across, most), strength, &self.corners)
+                            + gap;
+                    }
+                }
+            }
+            high = row - first;
+        }
+    }
+}
+
+/// A line in the look made of letters.
+pub enum Built {
+    Type(&'static str),
+    Letters(&'static str),
 }
 
 /// The view of the horizon, with its stars kept apart: a star is one pixel of
@@ -146,6 +360,13 @@ impl Horizon {
             }
             let [x, y] = view.at(u, y + TOP);
             if x < 0.0 || y < 0.0 || x as usize >= canvas.w || y as usize >= canvas.h {
+                continue;
+            }
+            if canvas.letters() {
+                let under = canvas.px[y as usize * canvas.w + x as usize];
+                if under.iter().all(|value| *value <= limit) {
+                    canvas.stars.push((x, y, *colour));
+                }
                 continue;
             }
             let (left, top) = (x as usize / wide * wide, y as usize / high * high);

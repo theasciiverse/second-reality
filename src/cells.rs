@@ -1,14 +1,15 @@
-//! Turns the canvas into terminal cells and sends only those that changed.
-//! Every cell shows two by two blocks in two colours, or Braille dots.
-//! The method comes from 130R's block character view.
+//! Sends the cells that changed to the terminal. Also the block picture: every
+//! cell shows two by two blocks in two colours, or Braille dots. That method
+//! comes from 130R's block character view.
 
 use std::fmt::Write as _;
 use std::sync::OnceLock;
 
 use crate::canvas::{BLACK, Canvas};
+use crate::text::{Cell, Grid, brightness, strength};
 
-/// A cell is sent again only when the new picture fits it better than what it
-/// shows by more than this: the squared colour error summed over the four
+/// A cell in blocks changes only when the new picture fits it better than what
+/// it shows by more than this: the squared colour error summed over the four
 /// blocks. Smaller differences cannot be seen and only cost bandwidth.
 const KEEP_ERROR: i32 = 150;
 
@@ -24,11 +25,13 @@ type Rgb = [i32; 3];
 pub enum Colours {
     True,
     Palette,
+    /// Only dim, normal and bold characters.
+    None,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Cell {
-    glyph: char,
+/// Two by two blocks in two colours.
+#[derive(Clone, Copy)]
+struct Quad {
     /// Which of the four blocks have the front colour.
     mask: u8,
     fg: Rgb,
@@ -45,21 +48,17 @@ pub struct Label {
 }
 
 pub struct Painter {
-    colours: Colours,
     shown: Vec<Option<Cell>>,
     size: (usize, usize),
-    blocks: Vec<Rgb>,
     text: Vec<Option<Cell>>,
     out: String,
 }
 
 impl Painter {
-    pub fn new(colours: Colours) -> Self {
+    pub fn new() -> Self {
         Self {
-            colours,
             shown: Vec::new(),
             size: (0, 0),
-            blocks: Vec::new(),
             text: Vec::new(),
             out: String::new(),
         }
@@ -70,8 +69,9 @@ impl Painter {
         self.size = (0, 0);
     }
 
-    pub fn encode(&mut self, canvas: &Canvas, labels: &[Label]) -> &[u8] {
-        let (cols, rows) = (canvas.cols, canvas.rows);
+    /// What to send so that the terminal shows the grid with the labels.
+    pub fn encode(&mut self, grid: &Grid, labels: &[Label]) -> &[u8] {
+        let (cols, rows) = (grid.cols, grid.rows);
         self.out.clear();
         if self.size != (cols, rows) {
             self.size = (cols, rows);
@@ -85,66 +85,33 @@ impl Painter {
             for (col, glyph) in (label.col..cols).zip(label.text.chars()) {
                 self.text[label.row * cols + col] = Some(Cell {
                     glyph,
-                    mask: 0,
-                    fg: label.fg.map(i32::from),
-                    bg: label.bg.map(i32::from),
+                    ink: label.fg,
+                    paper: label.bg,
                 });
             }
-        }
-        if !canvas.dots {
-            self.average(canvas);
         }
         let mut pen: Option<(Rgb, Rgb)> = None;
         for row in 0..rows {
             let mut at = None;
             for col in 0..cols {
                 let index = row * cols + col;
-                let old = self.shown[index];
-                let cell = if let Some(cell) = self.text[index] {
-                    if old == Some(cell) {
-                        continue;
-                    }
-                    cell
-                } else if canvas.dots {
-                    let cell = dot_cell(canvas, col, row);
-                    let same = |old: Cell| {
-                        old.glyph == cell.glyph
-                            && (cell.glyph == ' ' || distance(old.fg, cell.fg) <= KEEP_ERROR)
-                            && distance(old.bg, cell.bg) <= KEEP_ERROR
-                    };
-                    if old.is_some_and(same) {
-                        continue;
-                    }
-                    cell
-                } else {
-                    let quad = self.quad(col, row, cols * 2);
-                    let (mut cell, mut error) = best_cell(&quad);
-                    if self.colours == Colours::Palette {
-                        cell.fg = palette_rgb(nearest(cell.fg));
-                        cell.bg = palette_rgb(nearest(cell.bg));
-                        error = cell_error(&cell, &quad);
-                    }
-                    let keep = |old: Cell| {
-                        old.glyph == GLYPHS[usize::from(old.mask)]
-                            && cell_error(&old, &quad) <= error + KEEP_ERROR
-                    };
-                    if old.is_some_and(keep) {
-                        continue;
-                    }
-                    cell
-                };
+                let cell = self.text[index].unwrap_or(grid.cells[index]);
+                if self.shown[index] == Some(cell) {
+                    continue;
+                }
                 self.shown[index] = Some(cell);
                 if at != Some(col) {
                     let _ = write!(self.out, "\x1b[{};{}H", row + 1, col + 1);
                 }
                 at = Some(col + 1);
+                let bg = cell.paper.map(i32::from);
                 // A blank shows no front colour: keep the pen's.
                 let fg = match pen {
                     Some((fg, _)) if cell.glyph == ' ' => fg,
-                    _ => cell.fg,
+                    _ => cell.ink.map(i32::from),
                 };
-                write_pen(&mut self.out, self.colours, pen, fg, cell.bg);
-                pen = Some((fg, cell.bg));
+                write_pen(&mut self.out, grid.colours, pen, fg, bg);
+                pen = Some((fg, bg));
                 self.out.push(cell.glyph);
             }
         }
@@ -153,51 +120,95 @@ impl Painter {
         }
         self.out.as_bytes()
     }
+}
 
-    /// Averages the canvas into two by two blocks per cell.
-    fn average(&mut self, canvas: &Canvas) {
-        let (wide, high) = (canvas.cols * 2, canvas.rows * 2);
-        let (across, down) = (canvas.w / wide, canvas.h / high);
-        let count = (across * down) as i32;
-        self.blocks.clear();
-        self.blocks.resize(wide * high, [0; 3]);
-        for (y, line) in canvas.px.chunks_exact(canvas.w).enumerate() {
-            let blocks = &mut self.blocks[y / down * wide..][..wide];
-            for (block, pixels) in blocks.iter_mut().zip(line.chunks_exact(across)) {
-                for pixel in pixels {
-                    for (sum, value) in block.iter_mut().zip(pixel) {
-                        *sum += i32::from(*value);
-                    }
+/// Puts the canvas into blocks, two by two in every cell, or Braille dots.
+pub fn blocks(canvas: &Canvas, grid: &mut Grid) {
+    if canvas.dots {
+        for row in 0..grid.rows {
+            for col in 0..grid.cols {
+                let mut cell = dot_cell(canvas, col, row);
+                if grid.plain() {
+                    cell.ink = strength(cell.ink);
+                }
+                grid.set(col, row, cell);
+            }
+        }
+        return;
+    }
+    let wide = grid.cols * 2;
+    let blocks = average(canvas);
+    for row in 0..grid.rows {
+        for col in 0..grid.cols {
+            let top = row * 2 * wide + col * 2;
+            let quad = [
+                blocks[top],
+                blocks[top + 1],
+                blocks[top + wide],
+                blocks[top + wide + 1],
+            ];
+            let (mut new, mut error) = best_quad(&quad);
+            if grid.colours == Colours::Palette {
+                new.fg = palette_rgb(nearest(new.fg));
+                new.bg = palette_rgb(nearest(new.bg));
+                error = quad_error(&new, &quad);
+            }
+            let old = grid.old(col, row);
+            let keep = GLYPHS.iter().position(|glyph| *glyph == old.glyph);
+            let keep = keep.is_some_and(|mask| {
+                let old = Quad {
+                    mask: mask as u8,
+                    fg: old.ink.map(i32::from),
+                    bg: old.paper.map(i32::from),
+                };
+                quad_error(&old, &quad) <= error + KEEP_ERROR
+            });
+            let cell = if keep {
+                old
+            } else {
+                Cell {
+                    glyph: GLYPHS[usize::from(new.mask)],
+                    ink: new.fg.map(|v| v as u8),
+                    paper: new.bg.map(|v| v as u8),
+                }
+            };
+            grid.set(col, row, cell);
+        }
+    }
+}
+
+/// Averages the canvas into two by two blocks per cell.
+fn average(canvas: &Canvas) -> Vec<Rgb> {
+    let (wide, high) = (canvas.cols * 2, canvas.rows * 2);
+    let (across, down) = (canvas.w / wide, canvas.h / high);
+    let count = (across * down) as i32;
+    let mut out = vec![[0; 3]; wide * high];
+    for (y, line) in canvas.px.chunks_exact(canvas.w).enumerate() {
+        let blocks = &mut out[y / down * wide..][..wide];
+        for (block, pixels) in blocks.iter_mut().zip(line.chunks_exact(across)) {
+            for pixel in pixels {
+                for (sum, value) in block.iter_mut().zip(pixel) {
+                    *sum += i32::from(*value);
                 }
             }
         }
-        for block in &mut self.blocks {
-            *block = block.map(|sum| sum / count);
-        }
     }
-
-    fn quad(&self, col: usize, row: usize, wide: usize) -> [Rgb; 4] {
-        let top = row * 2 * wide + col * 2;
-        let bottom = top + wide;
-        [
-            self.blocks[top],
-            self.blocks[top + 1],
-            self.blocks[bottom],
-            self.blocks[bottom + 1],
-        ]
+    for block in &mut out {
+        *block = block.map(|sum| sum / count);
     }
+    out
 }
 
 /// A canvas in dot mode holds two by four dots per cell in its first pixels.
 fn dot_cell(canvas: &Canvas, col: usize, row: usize) -> Cell {
     let wide = canvas.cols * 2;
-    let (mut bits, mut fg) = (0, [0; 3]);
+    let (mut bits, mut ink) = (0, BLACK);
     for (i, bit) in DOTS.iter().enumerate() {
         let pixel = canvas.px[(row * 4 + i / 2) * wide + col * 2 + i % 2];
         if pixel != BLACK {
             bits |= bit;
-            for (most, value) in fg.iter_mut().zip(pixel) {
-                *most = i32::from(value).max(*most);
+            for (most, value) in ink.iter_mut().zip(pixel) {
+                *most = value.max(*most);
             }
         }
     }
@@ -206,9 +217,8 @@ fn dot_cell(canvas: &Canvas, col: usize, row: usize) -> Cell {
             0 => ' ',
             bits => char::from_u32(0x2800 + u32::from(bits)).unwrap_or(' '),
         },
-        mask: 0,
-        fg: fg.map(|value| value & !3),
-        bg: [0; 3],
+        ink,
+        paper: BLACK,
     }
 }
 
@@ -216,7 +226,7 @@ fn distance(a: Rgb, b: Rgb) -> i32 {
     a.into_iter().zip(b).map(|(l, r)| (l - r) * (l - r)).sum()
 }
 
-fn cell_error(cell: &Cell, quad: &[Rgb; 4]) -> i32 {
+fn quad_error(cell: &Quad, quad: &[Rgb; 4]) -> i32 {
     let mut error = 0;
     for (i, block) in quad.iter().enumerate() {
         let on = (cell.mask >> i) & 1 == 1;
@@ -249,16 +259,15 @@ fn mean(quad: &[Rgb; 4], mask: u8, on: bool) -> Rgb {
 
 /// The two colours and the shape that come closest to `quad`, with the error
 /// that remains. Half of the shapes suffice: the others swap the colours.
-fn best_cell(quad: &[Rgb; 4]) -> (Cell, i32) {
-    let mut best: Option<(Cell, i32)> = None;
+fn best_quad(quad: &[Rgb; 4]) -> (Quad, i32) {
+    let mut best: Option<(Quad, i32)> = None;
     for mask in 0..8u8 {
-        let cell = Cell {
-            glyph: GLYPHS[usize::from(mask)],
+        let cell = Quad {
             mask,
             fg: mean(quad, mask, true),
             bg: mean(quad, mask, false),
         };
-        let error = cell_error(&cell, quad);
+        let error = quad_error(&cell, quad);
         if best.is_none_or(|(_, least)| error < least) {
             best = Some((cell, error));
         }
@@ -270,6 +279,21 @@ fn write_pen(out: &mut String, colours: Colours, pen: Option<(Rgb, Rgb)>, fg: Rg
     let new_fg = pen.is_none_or(|(old, _)| old != fg);
     let new_bg = pen.is_none_or(|(_, old)| old != bg);
     if !new_fg && !new_bg {
+        return;
+    }
+    if colours == Colours::None {
+        // Labels stand on paper of their own: show them reversed.
+        if bg == [255; 3] {
+            out.push_str("\x1b[0;7m");
+            return;
+        }
+        let reverse = if bg.iter().any(|v| *v > 20) { ";7" } else { "" };
+        let weight = match brightness(fg.map(|v| v as u8)) {
+            ..0.4 => ";2",
+            ..0.75 => "",
+            _ => ";1",
+        };
+        let _ = write!(out, "\x1b[0{weight}{reverse}m");
         return;
     }
     out.push_str("\x1b[");
@@ -289,6 +313,7 @@ fn write_colour(out: &mut String, colours: Colours, ground: u8, rgb: Rgb) {
     let _ = match colours {
         Colours::True => write!(out, "{ground};2;{};{};{}", rgb[0], rgb[1], rgb[2]),
         Colours::Palette => write!(out, "{ground};5;{}", nearest(rgb)),
+        Colours::None => Ok(()),
     };
 }
 
@@ -309,6 +334,11 @@ fn palette_rgb(index: u8) -> Rgb {
         CUBE_LEVELS[cube / 6 % 6],
         CUBE_LEVELS[cube % 6],
     ]
+}
+
+/// The palette's colour nearest to `rgb`.
+pub fn palette_colour(rgb: [u8; 3]) -> [u8; 3] {
+    palette_rgb(nearest(rgb.map(i32::from))).map(|v| v as u8)
 }
 
 /// Nearest entry of the 256-colour palette, from a table built on first use.

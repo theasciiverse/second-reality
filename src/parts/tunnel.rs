@@ -1,7 +1,20 @@
 //! The tunnel of dots. From TUNNELI/TUN10.PAS by Trug.
 
-use super::{FRAMES, Part};
+use super::{FRAMES, Kind, Look, Part};
 use crate::canvas::{BLACK, Canvas, Rgb};
+use crate::cells;
+use crate::text::{self, Cell, EMPTY, Grid};
+
+const LOOKS: [Look; 2] = [
+    (
+        Kind::First,
+        "Dot tunnel: Braille, because it is about dots and Braille is made of dots.",
+    ),
+    (
+        Kind::Second,
+        "Dot tunnel: a character for every dot, small far away and large up close.",
+    ),
+];
 
 /// Pictures until the part ends.
 pub const LENGTH: usize = 1060;
@@ -16,6 +29,8 @@ struct Ring {
 }
 
 pub struct Tunnel {
+    /// The dots on screen, far ones first: place in Braille dots, depth, grey.
+    dots: Vec<(usize, usize, usize, Rgb)>,
     rings: Vec<Ring>,
     done: usize,
     circles: Vec<[i16; 2]>,
@@ -34,6 +49,7 @@ impl Tunnel {
     pub fn new() -> Self {
         let circles = words(include_bytes!("../../data/tunnel.dat"));
         Self {
+            dots: Vec::new(),
             rings: vec![Ring::default(); RINGS + 1],
             done: 0,
             circles: circles.as_chunks::<2>().0.to_vec(),
@@ -82,6 +98,7 @@ impl Part for Tunnel {
         }
         canvas.clear(BLACK);
         canvas.dots = true;
+        self.dots.clear();
         let (wide, high) = (canvas.cols * 2, canvas.rows * 4);
         let scale = (high as f32 / 240.0).min(wide as f32 / 320.0);
         for depth in (4..=80).rev() {
@@ -98,8 +115,37 @@ impl Part for Tunnel {
                 let y = (i32::from(*y) + dy - 100) as f32 * scale * 1.2 + high as f32 / 2.0;
                 if x >= 0.0 && y >= 0.0 && (x as usize) < wide && (y as usize) < high {
                     canvas.px[y as usize * wide + x as usize] = colour;
+                    self.dots.push((x as usize, y as usize, depth, colour));
                 }
             }
+        }
+    }
+
+    fn looks(&self) -> &'static [Look] {
+        &LOOKS
+    }
+
+    fn text(&mut self, canvas: &Canvas, grid: &mut Grid) {
+        if canvas.kind == Kind::First {
+            cells::blocks(canvas, grid);
+            return;
+        }
+        grid.cells.fill(EMPTY);
+        for (x, y, depth, colour) in &self.dots {
+            let glyph = match depth {
+                ..8 => 'O',
+                8..16 => 'o',
+                16..26 => '*',
+                26..40 => ':',
+                _ => ['\'', '·', '·', '.'][y % 4],
+            };
+            let ink = if grid.plain() {
+                text::strength(*colour)
+            } else {
+                *colour
+            };
+            let paper = BLACK;
+            grid.set(x / 2, y / 4, Cell { glyph, ink, paper });
         }
     }
 }

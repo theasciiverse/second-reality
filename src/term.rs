@@ -3,14 +3,18 @@
 use std::io::{self, Write};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
-use crossterm::{cursor, execute, terminal};
+use crossterm::{cursor, event, execute, terminal};
 
 use crate::cells::Colours;
 
 /// Full colour when the terminal says so or is known to have it.
 pub fn colours() -> Colours {
     let read = |name| std::env::var(name).unwrap_or_default().to_lowercase();
+    if std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty()) {
+        return Colours::None;
+    }
     let (says, name) = (read("COLORTERM"), read("TERM"));
     let known = [
         "direct",
@@ -30,6 +34,51 @@ pub fn colours() -> Colours {
     } else {
         Colours::Palette
     }
+}
+
+/// Whether the terminal is known to draw sextants and wedges by itself, so
+/// that the font does not matter.
+pub fn wedges() -> bool {
+    let read = |name| std::env::var(name).unwrap_or_default().to_lowercase();
+    let name = format!("{} {}", read("TERM"), read("TERM_PROGRAM"));
+    ["kitty", "ghostty", "foot", "wezterm", "contour"]
+        .iter()
+        .any(|word| name.contains(word))
+        || std::env::var_os("KITTY_WINDOW_ID").is_some()
+        || read("VTE_VERSION").parse::<u32>().is_ok_and(|v| v >= 6000)
+        || std::env::var_os("WT_SESSION").is_some()
+}
+
+/// Waits for input until `end`; an error when the terminal is gone.
+/// Crossterm's own wait never comes back from a closed terminal.
+pub fn wait(end: Instant) -> io::Result<bool> {
+    let left = end.saturating_duration_since(Instant::now());
+    #[cfg(unix)]
+    {
+        if event::poll(Duration::ZERO)? {
+            return Ok(true);
+        }
+        let mut input = libc::pollfd {
+            fd: libc::STDIN_FILENO,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let rounded = left + Duration::from_micros(999);
+        // SAFETY: one valid pollfd, and the count says so.
+        let ready = unsafe { libc::poll(&mut input, 1, rounded.as_millis() as libc::c_int) };
+        if ready < 0 {
+            let error = io::Error::last_os_error();
+            // A signal: a new size, or the end, which the caller looks for.
+            if error.kind() != io::ErrorKind::Interrupted {
+                return Err(error);
+            }
+        } else if input.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0 {
+            return Err(io::Error::other("the terminal is gone"));
+        }
+        event::poll(Duration::ZERO)
+    }
+    #[cfg(not(unix))]
+    event::poll(left)
 }
 
 /// The full screen without a cursor; dropping it brings the shell's screen

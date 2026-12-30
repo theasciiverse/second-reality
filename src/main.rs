@@ -5,6 +5,8 @@ mod alsa;
 mod canvas;
 mod cells;
 mod font;
+mod glyphs;
+mod mosaic;
 mod parts;
 mod s3m;
 mod scene;
@@ -13,6 +15,7 @@ mod sound;
 mod term;
 #[cfg(test)]
 mod tests;
+mod text;
 
 use std::io::{self, IsTerminal, Write};
 use std::process::ExitCode;
@@ -23,8 +26,10 @@ use log::{debug, info};
 
 use canvas::Canvas;
 use cells::{Colours, Label, Painter};
+use parts::Kind;
 use show::Show;
 use sound::Sound;
+use text::Grid;
 
 const USAGE: &str = "\
 Second Reality by Future Crew (1993), played in the terminal
@@ -35,8 +40,15 @@ Options:
   --part <n>            Start at part 1 to 9
   --mute                Start without sound (m turns it on)
   --no-sound            Never open a sound device
-  --colours true|256    Colours to use (default: what the terminal reports)
+  --colours true|256|none
+                        Colours to use (default: what the terminal reports)
   --fps <n>             Pictures per second, 5 to 70 (default 35)
+  --look 1|2|mosaic|blocks
+                        Start with this look where a part has it; t turns
+                        through the looks of a part, 1 is the chosen one
+  --mosaic on|off       Whether the font has sextants and wedges (default:
+                        what is known of the terminal; off uses quadrants)
+  --font-test           Show a few of them and stop
   --still <s> <c>x<r>   Print the picture at <s> seconds for a window of
                         <c> by <r> cells and stop
   --wav <file>          Write the music to a file and stop
@@ -45,13 +57,13 @@ Options:
   -V, --version         Show the version
 
 Keys: space pause, left and right other part, Tab part list, 1 to 9 part,
-m sound, q quit
+t technique, i what it is and why, m sound, q quit
 
 RUST_LOG=debug writes a log to standard error, or to second-reality.log in the
 folder for temporary files when standard error is the terminal.
 ";
 
-const HINT: &str = "space pause   left/right part   Tab list   m sound   q quit";
+const HINT: &str = "space pause  left/right part  Tab list  t technique  i why  m sound  q quit";
 /// Seconds the keys are shown at the start.
 const HINT_TIME: f64 = 10.0;
 const INK: [u8; 3] = [224, 228, 244];
@@ -66,6 +78,8 @@ struct Options {
     sound: bool,
     colours: Colours,
     fps: f64,
+    kind: Kind,
+    wedges: bool,
 }
 
 fn main() -> ExitCode {
@@ -85,6 +99,8 @@ fn run() -> Result<(), String> {
         sound: true,
         colours: term::colours(),
         fps: 35.0,
+        kind: Kind::First,
+        wedges: term::wedges(),
     };
     let mut still = None;
     let mut arguments = std::env::args().skip(1);
@@ -98,8 +114,29 @@ fn run() -> Result<(), String> {
                 options.colours = match value()?.as_str() {
                     "true" => Colours::True,
                     "256" => Colours::Palette,
+                    "none" => Colours::None,
                     other => return Err(format!("unknown colours {other:?}")),
                 }
+            }
+            "--look" => {
+                options.kind = match value()?.as_str() {
+                    "1" => Kind::First,
+                    "2" => Kind::Second,
+                    "mosaic" => Kind::Mosaic,
+                    "blocks" => Kind::Blocks,
+                    other => return Err(format!("unknown look {other:?}")),
+                }
+            }
+            "--mosaic" => {
+                options.wedges = match value()?.as_str() {
+                    "on" => true,
+                    "off" => false,
+                    other => return Err(format!("--mosaic is on or off, not {other:?}")),
+                }
+            }
+            "--font-test" => {
+                print!("{}", mosaic::font_test());
+                return Ok(());
             }
             "--fps" => options.fps = number(&value()?, 5.0, 70.0)?,
             "--still" => {
@@ -130,9 +167,14 @@ fn run() -> Result<(), String> {
     }
     if let Some((time, cols, rows)) = still {
         let mut canvas = Canvas::new(cols as usize, rows as usize);
-        Show::new().draw(time, &mut canvas);
-        let mut painter = Painter::new(options.colours);
-        let text = painter.encode(&canvas, &[]);
+        let mut grid = Grid::new(canvas.cols, canvas.rows, options.colours, options.wedges);
+        let mut show = Show::new();
+        show.set_looks(options.kind);
+        // One picture before, so that the characters have settled.
+        show.picture((time - 1.0 / options.fps).max(0.0), &mut canvas, &mut grid);
+        show.picture(time, &mut canvas, &mut grid);
+        let mut painter = Painter::new();
+        let text = painter.encode(&grid, &[]);
         return io::stdout().write_all(text).map_err(|e| e.to_string());
     }
     if !io::stdout().is_terminal() || !io::stdin().is_terminal() {
@@ -205,6 +247,8 @@ struct Stage {
     /// The chosen line while the part list is open.
     list: Option<usize>,
     hint: f64,
+    /// Show what the part is made of.
+    telling: bool,
     sound: Option<Sound>,
 }
 
@@ -283,6 +327,12 @@ impl Stage {
                 self.muted = !self.muted;
                 self.sync();
             }
+            KeyCode::Char('t' | 'T') => {
+                let now = self.now();
+                self.show.turn_look(now);
+                info!("look: {}", self.show.line(now));
+            }
+            KeyCode::Char('i' | 'I') => self.telling = !self.telling,
             KeyCode::Right => self.jump((current + 1).min(last)),
             KeyCode::Left => {
                 // Early in a part this goes to the one before, later to its start.
@@ -336,6 +386,15 @@ impl Stage {
             );
         } else if self.paused {
             line(rows - 1, " paused ".into(), INK, PAPER);
+        } else if self.telling {
+            for (i, text) in wrapped(self.show.line(now), cols).iter().rev().enumerate() {
+                line(
+                    (rows - 1).saturating_sub(i),
+                    format!(" {text} "),
+                    INK,
+                    PAPER,
+                );
+            }
         } else if now < self.hint {
             let text = if HINT.len() <= cols {
                 HINT
@@ -348,8 +407,26 @@ impl Stage {
     }
 }
 
+/// Breaks a line at blanks so that it fits, with a blank at both ends.
+fn wrapped(text: &str, cols: usize) -> Vec<String> {
+    let mut lines = vec![String::new()];
+    for word in text.split(' ') {
+        let last = lines.last_mut().expect("never empty");
+        if !last.is_empty() && last.len() + word.len() + 3 > cols {
+            lines.push(word.into());
+        } else {
+            if !last.is_empty() {
+                last.push(' ');
+            }
+            last.push_str(word);
+        }
+    }
+    lines
+}
+
 fn play(options: &Options) -> io::Result<()> {
-    let show = Show::new();
+    let mut show = Show::new();
+    show.set_looks(options.kind);
     let sound = options.sound.then(|| Sound::start(show.stretches.clone()));
     let first = options.part - 1;
     let mut stage = Stage {
@@ -360,11 +437,13 @@ fn play(options: &Options) -> io::Result<()> {
         paused: false,
         muted: options.muted,
         list: None,
+        telling: false,
         sound,
     };
     let screen = term::Screen::enter()?;
-    let mut painter = Painter::new(options.colours);
+    let mut painter = Painter::new();
     let mut canvas = Canvas::new(1, 1);
+    let mut grid = Grid::new(1, 1, options.colours, options.wedges);
     let mut out = io::stdout();
     let every = Duration::from_secs_f64(1.0 / options.fps);
     let (mut size, mut done) = ((0, 0), false);
@@ -376,7 +455,7 @@ fn play(options: &Options) -> io::Result<()> {
     stage.jump(first);
     let mut next = Instant::now();
     loop {
-        while event::poll(next.saturating_duration_since(Instant::now()))? {
+        while term::wait(next)? {
             let event = event::read()?;
             debug!("input {event:?}");
             match event {
@@ -398,6 +477,7 @@ fn play(options: &Options) -> io::Result<()> {
             info!("window {}x{}", window.0, window.1);
             size = window;
             canvas = Canvas::new(usize::from(size.0.max(1)), usize::from(size.1.max(1)));
+            grid = Grid::new(canvas.cols, canvas.rows, options.colours, options.wedges);
             painter.forget();
         }
         let now = stage.now();
@@ -408,12 +488,12 @@ fn play(options: &Options) -> io::Result<()> {
         }
         done = now >= stage.show.length;
         if size.0 < SMALLEST.0 || size.1 < SMALLEST.1 {
-            canvas.clear(canvas::BLACK);
+            grid.cells.fill(text::EMPTY);
         } else {
-            stage.show.draw(now, &mut canvas);
+            stage.show.picture(now, &mut canvas, &mut grid);
         }
         let labels = stage.labels(now, canvas.cols, canvas.rows);
-        let text = painter.encode(&canvas, &labels);
+        let text = painter.encode(&grid, &labels);
         if !text.is_empty() {
             out.write_all(b"\x1b[?2026h")?;
             out.write_all(text)?;
