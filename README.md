@@ -93,8 +93,8 @@ and Gore.
 
 Future Crew dedicated the demo's source and data to the public domain in 2013
 (https://github.com/mtuomi/SecondReality). Everything in `data` comes from
-there; its text is in `data/UNLICENSE`. The program in `src` is new and under
-the MIT License.
+there; its text is in `data/UNLICENSE`. The program in `src` is new, and it is
+given to the public domain in the same way: see `LICENSE`.
 
 `tools/convert.py <original's folder> data` makes the data files from the
 original's source. `tools/try.py` runs the program in a pseudo terminal and

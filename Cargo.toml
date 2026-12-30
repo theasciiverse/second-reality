@@ -3,6 +3,7 @@ name = "second-reality"
 version = "0.1.0"
 edition = "2024"
 description = "Future Crew's 1993 demo Second Reality, played in the terminal"
+license = "Unlicense"
 publish = false
 
 [dependencies]
