@@ -67,8 +67,8 @@ impl Part for Ships {
         canvas.clear(BLACK);
         // The ships' sky is the right half of the titles' picture.
         self.horizon.draw(canvas, 320.0);
-        let frame = (time * FRAMES) as usize;
-        if frame < self.length {
+        let frame = time * FRAMES;
+        if (frame as usize) < self.length {
             self.scene.seek(frame);
             let view = canvas.view(TOP, BOTTOM);
             self.scene.draw(canvas, view);

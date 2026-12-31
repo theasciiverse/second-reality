@@ -95,7 +95,7 @@ impl Part for City {
         canvas.clear(BLACK);
         let frame = (time - self.start) * SPEED;
         self.scene
-            .seek((frame as usize).min(self.frames.saturating_sub(1)));
+            .seek(frame.min(self.frames.saturating_sub(1) as f64));
         self.scene.draw(canvas, view);
         canvas.fade(
             WHITE,

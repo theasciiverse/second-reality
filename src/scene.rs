@@ -13,6 +13,10 @@ pub const TOP: f32 = 25.0;
 pub const BOTTOM: f32 = 175.0;
 const CENTRE: [f32; 2] = [159.5, 99.5];
 
+/// Larger steps than these, of turn and place, are jumps to somewhere else.
+const TURN_STEP: i32 = 4096;
+const PLACE_STEP: i32 = 8192;
+
 const TWO_SIDED: u16 = 0x0200;
 const SHADES: u16 = 0x0c00;
 const SMOOTH: u16 = 0x1000;
@@ -134,6 +138,21 @@ impl Pose {
         })
     }
 
+    /// A pose between this one and the next: at `part` 0 this one.
+    fn toward(&self, next: &Self, part: f32) -> Self {
+        let far = |a: &[i32], b: &[i32], most: i32| {
+            a.iter().zip(b).any(|(a, b)| a.abs_diff(*b) > most as u32)
+        };
+        if far(&self.turn, &next.turn, TURN_STEP) || far(&self.place, &next.place, PLACE_STEP) {
+            return *self;
+        }
+        let mix = |a: i32, b: i32| a + ((b - a) as f32 * part).round() as i32;
+        Self {
+            turn: std::array::from_fn(|i| mix(self.turn[i], next.turn[i])),
+            place: std::array::from_fn(|i| mix(self.place[i], next.place[i])),
+        }
+    }
+
     fn apply(&self, v: [f32; 3]) -> [f32; 3] {
         let turned = self.rotate(v);
         std::array::from_fn(|i| turned[i] + self.place[i] as f32)
@@ -151,6 +170,12 @@ pub struct Scene {
     poses: Vec<Pose>,
     on: Vec<bool>,
     fov: f32,
+    /// The same one frame earlier, which is the frame shown.
+    before: Vec<Pose>,
+    on_before: Vec<bool>,
+    fov_before: f32,
+    /// How far the shown moment is on the way to the next frame.
+    part: f32,
     at: usize,
     frame: usize,
     over: bool,
@@ -188,6 +213,10 @@ impl Scene {
             animation,
             city,
             fov: 0.0,
+            before: vec![Pose::default(); count],
+            on_before: vec![false; count],
+            fov_before: 0.0,
+            part: 0.0,
             at: 0,
             frame: 0,
             over: false,
@@ -214,13 +243,20 @@ impl Scene {
         frames
     }
 
-    pub fn seek(&mut self, frame: usize) {
-        if frame + 1 < self.frame {
+    /// Goes to a moment of the recording, counted in frames. Between two
+    /// frames everything is on its way from one to the other.
+    pub fn seek(&mut self, moment: f64) {
+        let frame = moment.max(0.0) as usize;
+        if frame + 2 < self.frame {
             self.rewind();
         }
-        while self.frame < frame + 1 && !self.over {
+        while self.frame < frame + 2 && !self.over {
+            self.before.copy_from_slice(&self.poses);
+            self.on_before.copy_from_slice(&self.on);
+            self.fov_before = self.fov;
             self.advance();
         }
+        self.part = moment.max(0.0).fract() as f32;
     }
 
     fn byte(&mut self) -> u8 {
@@ -285,10 +321,16 @@ impl Scene {
     }
 
     pub fn draw(&self, canvas: &mut Canvas, view: View) {
-        let camera = self.poses[0];
+        let poses: Vec<Pose> = self
+            .before
+            .iter()
+            .zip(&self.poses)
+            .map(|(before, next)| before.toward(next, self.part))
+            .collect();
+        let camera = poses[0];
         let mut shown: Vec<(f32, usize, Pose)> = Vec::new();
-        for (actor, pose) in self.poses.iter().enumerate().skip(1) {
-            if !self.on[actor] {
+        for (actor, pose) in poses.iter().enumerate().skip(1) {
+            if !self.on_before[actor] {
                 continue;
             }
             let object = &self.objects[self.cast[actor]];
@@ -307,7 +349,7 @@ impl Scene {
             let depth = if self.city && object.name.get(1) == Some(&b'_') {
                 1.0e9
             } else if self.city
-                && (1800..2200).contains(&(self.frame * 2))
+                && (1800..2200).contains(&((self.frame - 1) * 2))
                 && object.name.get(1..4) == Some(b"s01")
             {
                 1.0
@@ -317,11 +359,11 @@ impl Scene {
             shown.push((depth, actor, seen));
         }
         shown.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let half = self.fov / 65536.0 * std::f32::consts::PI;
+        let half = self.fov_before / 65536.0 * std::f32::consts::PI;
         let zoom = [160.0 / half.tan(), 160.0 / half.tan() * 225.0 / 256.0];
         for (_, actor, pose) in shown {
             let object = &self.objects[self.cast[actor]];
-            self.draw_object(object, &pose, &self.poses[actor], zoom, canvas, view);
+            self.draw_object(object, &pose, &poses[actor], zoom, canvas, view);
         }
     }
 

@@ -3,8 +3,10 @@
 # SHA256SUMS file, attached to a GitHub release (hub/catalog/SCHEMA.md,
 # release.source = "github").
 #
-# Tags look like v1.0.0. Rust is pinned. Linux builds are static musl. Every
-# build is played by asciiverse/play-check.py on its own system first.
+# Tags look like v1.0.0. Rust is pinned. Linux builds are made on
+# Ubuntu 22.04 and need glibc 2.35. Not musl: a static program cannot load the
+# system's ALSA library, so it would be silent. Every build is played by
+# asciiverse/play-check.py on its own system first.
 # Started by hand without a tag it builds and checks a branch and releases nothing.
 
 name: release
@@ -33,8 +35,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: x86_64-unknown-linux-musl, runner: ubuntu-24.04 }
-          - { target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm }
+          - { target: x86_64-unknown-linux-gnu, runner: ubuntu-22.04 }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-22.04-arm }
           - { target: aarch64-apple-darwin, runner: macos-15 }
           - { target: x86_64-apple-darwin, runner: macos-15-intel }
           - { target: x86_64-pc-windows-msvc, runner: windows-2022 }
@@ -83,7 +85,14 @@ jobs:
             cp $b stage/
             file stage/$ID
             if [ "${{ runner.os }}" = Linux ]; then
-              file stage/$ID | grep -Eq "statically linked|static-pie linked"
+              ldd stage/$ID
+              if ldd stage/$ID | grep -q asound; then exit 1; fi
+              # The sound library must load when it is there, as it is for players.
+              sudo apt-get update -q && sudo apt-get install -qy libasound2
+              RUST_LOG=debug timeout 5 script -qec "stage/$ID --mute 2>sound.log" /dev/null >/dev/null || true
+              cat sound.log
+              grep -q "part Titles" sound.log
+              if grep -q "ALSA library" sound.log; then exit 1; fi
             else
               otool -L stage/$ID
             fi

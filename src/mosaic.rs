@@ -7,6 +7,7 @@
 
 use std::sync::OnceLock;
 
+use crate::bands;
 use crate::canvas::{BLACK, Canvas, Rgb, WHITE};
 use crate::cells::Colours;
 use crate::glyphs::{FIELDS, HIGH, WIDE};
@@ -17,6 +18,8 @@ struct Shape {
     char: char,
     fields: u32,
     slanted: bool,
+    /// One divided by the number of fields inside and outside.
+    shares: [f32; 2],
 }
 
 /// A cell stays until another shape fits better by this, the squared colour
@@ -91,6 +94,7 @@ fn shapes() -> &'static [Shape] {
                     char,
                     fields,
                     slanted,
+                    shares: [fields.count_ones(), fields.count_zeros()].map(|n| 1.0 / n as f32),
                 });
             }
         };
@@ -172,17 +176,23 @@ pub fn best(fields: &[Rgb; FIELDS], wedges: bool, old: Cell) -> Cell {
         let mut sum = [0.0f32; 4];
         for (i, sums) in sums.iter().enumerate() {
             let four = &sums[(shape.fields >> (4 * i) & 15) as usize];
-            for (sum, value) in sum.iter_mut().zip(four) {
-                *sum += value;
+            for lane in 0..4 {
+                sum[lane] += four[lane];
             }
         }
         [sum[0], sum[1], sum[2]]
     };
     let outside = |inside: [f32; 3]| std::array::from_fn(|i| total[i] - inside[i]);
+    // This runs a hundred times for every cell, so it does not divide.
     let error = |shape: &Shape| {
         let inside = inside(shape);
-        let count = shape.fields.count_ones() as f32;
-        energy - square(inside, count) - square(outside(inside), FIELDS as f32 - count)
+        let outside: [f32; 3] = outside(inside);
+        let [mut within, mut without] = [0.0; 2];
+        for (a, b) in inside.iter().zip(outside) {
+            within += a * a;
+            without += b * b;
+        }
+        energy - within * shape.shares[0] - without * shape.shares[1]
     };
     let paint = |shape: Option<&Shape>| {
         let Some(shape) = shape else { return flat };
@@ -264,12 +274,14 @@ pub fn stark(grid: &Grid, window: &Window, col: usize, row: usize, ink: u16) -> 
 /// The whole canvas.
 pub fn picture(grid: &mut Grid, canvas: &Canvas) {
     let window = Window::new(canvas);
-    for row in 0..grid.rows {
-        for col in 0..grid.cols {
-            let cell = cell(grid, &window, col, row);
-            grid.set(col, row, cell);
+    let mut cells = std::mem::take(&mut grid.cells);
+    let mut nothing = vec![(); cells.len()];
+    bands::lines(&mut cells, &mut nothing, grid.cols, |row, cells, _| {
+        for (col, place) in cells.iter_mut().enumerate() {
+            *place = cell(grid, &window, col, row);
         }
-    }
+    });
+    grid.cells = cells;
 }
 
 /// Lines to print so that one can see whether the font has the wedges.

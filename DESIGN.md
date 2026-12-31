@@ -42,7 +42,7 @@ taken: AAlib is under the LGPL, BB under the GPL and libcaca under the WTFPL.
 What we take from them: characters are seen as characters; form and weight are
 two different tools; ink and paper together make a colour; a part shows one
 idea. What we do differently: full colour, dither that stands still, and
-characters that stay until a change is worth it, because at 35 pictures a second
+characters that stay until a change is worth it, because at 60 pictures a second
 passed on errors make a calm picture boil.
 
 ## The tools

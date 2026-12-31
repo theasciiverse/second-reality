@@ -3,6 +3,7 @@
 
 use super::lens::{face, paths};
 use super::{FRAMES, Kind, Look, Part};
+use crate::bands;
 use crate::canvas::{BLACK, Canvas, Image, WHITE};
 use crate::glyphs::Set;
 use crate::mosaic;
@@ -30,6 +31,8 @@ const LENGTH: usize = 2000;
 const WHITEN: usize = 128;
 /// Side of the picture, which repeats without end.
 const SIDE: usize = 256;
+/// Places on the canvas from which on every second one is drawn.
+const MANY: usize = 200_000;
 /// Dots of the picture that one letter takes the place of, across and down: the
 /// fewer the larger the window, so that letters come out at the same distance.
 const TILES: [usize; 3] = [8, 4, 2];
@@ -84,6 +87,24 @@ impl Turning {
             letters: false,
         }
     }
+
+    /// Place and turn at a time between two pictures of the original.
+    fn place(&self, picture: f64) -> [f32; 4] {
+        let last = self.path.len() - 1;
+        let at = (picture as usize).min(last);
+        let (from, to) = (self.path[at], self.path[(at + 1).min(last)]);
+        let part = picture.fract() as f32;
+        std::array::from_fn(|i| {
+            let (from, to) = (f32::from(from[i]), f32::from(to[i]));
+            // The picture repeats, and the way jumps back by whole pictures.
+            let step = if i > 1 || (to - from).abs() < SIDE as f32 / 2.0 {
+                to - from
+            } else {
+                0.0
+            };
+            from + step * part
+        })
+    }
 }
 
 impl Part for Turning {
@@ -94,7 +115,7 @@ impl Part for Turning {
         if frame >= LENGTH {
             return;
         }
-        let [x0, y0, dx, dy] = self.path[frame.min(self.path.len() - 1)].map(f32::from);
+        let [x0, y0, dx, dy] = self.place(time * FRAMES);
         // Steps of the original's 160 columns and 100 lines, its lines a fifth
         // higher than wide.
         let (dx, dy) = (dx / 1024.0, dy / 1024.0);
@@ -117,14 +138,30 @@ impl Part for Turning {
         let light = (15.0 - frame as f32).max(0.0) * 5.0 * 255.0 / 63.0;
         // Far away a cell holds many dots: take the mean of some of them.
         let fine = step * 160.0 / canvas.w as f32 * (320.0 * view.sx / canvas.w as f32);
-        let fold = |v: f32| v.rem_euclid(SIDE as f32);
-        let tiles = SIDE / tile;
-        for y in 0..canvas.h {
-            for x in 0..canvas.w {
-                let [u, v] = view.back(x, y);
-                let (i, j) = (u / 2.0, v / 2.0 * 1.2);
-                let px = fold(x0 + dx * j + dy * i);
-                let py = fold(y0 + dy * j - dx * i);
+        // Like rem_euclid(), which is a slow call: this runs for every place.
+        let fold = |v: f32| {
+            let whole = v as i32;
+            let whole = whole - i32::from(whole as f32 > v);
+            (whole & (SIDE as i32 - 1)) as f32 + (v - whole as f32)
+        };
+        // Both are powers of two.
+        let (tiles, per_dot) = (SIDE / tile, 1.0 / tile as f32);
+        let wide = canvas.w;
+        // Very large windows have fewer places in a cell already.
+        let fine_cells = canvas.cell().0 > 2;
+        let (all, all_marks) = (&mut canvas.px, &mut canvas.marks);
+        // In large windows, where a dot of the original covers several places,
+        // every second one is enough, as in Canvas::paint().
+        let stride = if fine_cells && all.len() > MANY { 2 } else { 1 };
+        bands::lines(all, all_marks, wide * stride, |y, lines, marks| {
+            // Along a line both places grow evenly.
+            let [u, v] = view.back(0, y * stride);
+            let (i, j, next) = (u / 2.0, v / 2.0 * 1.2, 0.5 / view.sx);
+            let (first_x, first_y) = (x0 + dx * j + dy * i, y0 + dy * j - dx * i);
+            for x in (0..wide).step_by(stride) {
+                let along = x as f32 * next;
+                let px = fold(first_x + dy * along);
+                let py = fold(first_y - dx * along);
                 let mut colour = self.picture.sample(px, py);
                 if fine > 1.2 {
                     let other = self
@@ -135,17 +172,22 @@ impl Part for Turning {
                     });
                 }
                 if part > 0.0 {
-                    let (px, py) = (px / tile as f32, py / tile as f32);
-                    let (col, row) = (px as usize % tiles, py as usize % tiles);
+                    let (px, py) = (px * per_dot, py * per_dot);
+                    let (col, row) = (px as usize & (tiles - 1), py as usize & (tiles - 1));
                     let stamp = stamps[row * tiles + col];
-                    let cover = stamps::cover(stamp, px.fract(), py.fract());
+                    let part_of = |v: f32| v - v as i32 as f32;
+                    let cover = stamps::cover(stamp, part_of(px), part_of(py));
                     colour = stamps::print(colour, cover, part);
-                    canvas.marks[y * canvas.w + x] = u16::from(cover > 0.5);
+                    marks[x..x + stride].fill(u16::from(cover > 0.5));
                 }
-                canvas.px[y * canvas.w + x] =
-                    colour.map(|v| (f32::from(v) + light).min(255.0) as u8);
+                let colour = colour.map(|v| (f32::from(v) + light).min(255.0) as u8);
+                lines[x..x + stride].fill(colour);
             }
-        }
+            if stride > 1 {
+                lines.copy_within(..wide, wide);
+                marks.copy_within(..wide, wide);
+            }
+        });
         if frame > LENGTH - WHITEN {
             let part = (frame - (LENGTH - WHITEN)) as f32 / 2.0 / 63.0;
             canvas.fade(WHITE, part.min(1.0));

@@ -2,6 +2,7 @@
 
 #[cfg(target_os = "linux")]
 mod alsa;
+mod bands;
 mod canvas;
 mod cells;
 mod font;
@@ -43,7 +44,7 @@ Options:
   --no-sound            Never open a sound device
   --colours true|256|none
                         Colours to use (default: what the terminal reports)
-  --fps <n>             Pictures per second, 5 to 70 (default 35)
+  --fps <n>             Pictures per second, 5 to 70 (default 60)
   --look 1|2|mosaic|blocks
                         Start with this look where a part has it; t turns
                         through the looks of a part, 1 is the chosen one
@@ -104,7 +105,8 @@ fn run() -> Result<(), String> {
         muted: false,
         sound: true,
         colours: term::colours(),
-        fps: 35.0,
+        // What most screens show, so that every picture stands equally long.
+        fps: 60.0,
         kind: Kind::First,
         wedges: term::wedges(),
     };

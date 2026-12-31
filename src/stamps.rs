@@ -37,16 +37,18 @@ pub fn cover(n: usize, x: f32, y: f32) -> f32 {
     let rows = &STAMPS[n].1;
     // A dot's worth of room around it keeps the letters apart.
     let (x, y) = (x * 9.5 - 1.25, y * 9.5 - 1.25);
-    let (left, top) = (x.floor(), y.floor());
-    let dot = |x: f32, y: f32| {
-        let inside = (0.0..8.0).contains(&x) && (0.0..8.0).contains(&y);
+    // Whole numbers instead of floor(), which is a call: this runs for every
+    // place. Two more keep the numbers above zero, where the cast rounds down.
+    let (left, top) = ((x + 2.0) as i32 - 2, (y + 2.0) as i32 - 2);
+    let dot = |x: i32, y: i32| {
+        let inside = (0..8).contains(&x) && (0..8).contains(&y);
         f32::from(u8::from(
             inside && rows[y as usize] >> (7 - x as usize) & 1 == 1,
         ))
     };
-    let (px, py) = (x - left, y - top);
-    let upper = dot(left, top) * (1.0 - px) + dot(left + 1.0, top) * px;
-    let lower = dot(left, top + 1.0) * (1.0 - px) + dot(left + 1.0, top + 1.0) * px;
+    let (px, py) = (x - left as f32, y - top as f32);
+    let upper = dot(left, top) * (1.0 - px) + dot(left + 1, top) * px;
+    let lower = dot(left, top + 1) * (1.0 - px) + dot(left + 1, top + 1) * px;
     // Steeper than the mean of the dots, so that slopes stay sharp.
     ((upper * (1.0 - py) + lower * py - 0.5) * 2.5 + 0.5).clamp(0.0, 1.0)
 }
